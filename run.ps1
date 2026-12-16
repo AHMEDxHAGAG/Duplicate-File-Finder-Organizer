@@ -1,8 +1,12 @@
-param([ValidateSet('c', 'java')][string]$Language = 'c')
+param([ValidateSet('c', 'java', 'go')][string]$Language = 'c')
 $ErrorActionPreference = 'Stop'
 Set-Location $PSScriptRoot
 if (!(Test-Path 'build/file_organizer.exe') -or !(Test-Path 'build/java/FileOrganizer.class')) { & "$PSScriptRoot/build.ps1" }
 if ($Language -eq 'c') { & './build/file_organizer.exe' @args }
+elseif ($Language -eq 'go') {
+    if (!(Test-Path 'build/file_organizer_go.exe')) { throw 'Go build missing; install Go and re-run .\build.ps1.' }
+    & './build/file_organizer_go.exe' @args
+}
 else {
     $java = (Get-Content -LiteralPath 'build/java-path.txt' -Raw).Trim()
     & $java -cp 'build/java' FileOrganizer @args

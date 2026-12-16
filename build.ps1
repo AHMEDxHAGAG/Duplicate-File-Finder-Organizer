@@ -18,6 +18,15 @@ $javac = if ($env:JAVA_HOME -and (Test-Path "$env:JAVA_HOME/bin/javac.exe")) {
 if ($LASTEXITCODE -ne 0) { throw 'C compilation failed.' }
 & $javac -source 8 -target 8 -Xlint:-options -d 'build/java' 'java/FileOrganizer.java'
 if ($LASTEXITCODE -ne 0) { throw 'Java compilation failed.' }
+$goCompiler = Get-Command go -ErrorAction SilentlyContinue
+if ($goCompiler) {
+    Push-Location 'go'
+    try { & $goCompiler.Source build -o '../build/file_organizer_go.exe' . }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw 'Go compilation failed.' }
+} else {
+    Write-Host 'Go toolchain not found; skipping the Go build (C and Java still built).'
+}
 $java = Join-Path (Split-Path $javac) 'java.exe'
 Set-Content -LiteralPath 'build/java-path.txt' -Value $java
-Write-Host 'Built C and Java. Run .\run.ps1 c or .\run.ps1 java'
+Write-Host 'Built C and Java (and Go when available). Run .\run.ps1 c, .\run.ps1 java or .\run.ps1 go'

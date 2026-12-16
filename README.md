@@ -1,6 +1,6 @@
 # Duplicate File Finder and Batch Organizer
 
-A simple Operating Systems multithreading project, implemented **independently in C and Java**. Everything runs in the terminal; no GUI or application framework is needed.
+A simple Operating Systems multithreading project, implemented **independently in C, Java, and Go**. Everything runs in the terminal; no GUI or application framework is needed.
 
 - Find duplicate files by **contents**, including copies with different names.
 - Preview and batch-copy files into folders by extension (`txt`, `bin`, etc.).
@@ -17,11 +17,14 @@ Open a terminal in this project folder:
 .\run.cmd c
 ```
 
-For the independent Java version:
+For the independent Java and Go versions:
 
 ```powershell
 .\run.cmd java
+.\run.cmd go
 ```
+
+The Go build needs the [Go toolchain](https://go.dev/dl/) (`go build`); `build.ps1` skips it with a warning when Go is not installed, and the Python test/benchmark scripts then compare C and Java only.
 
 The `.cmd` launchers handle this computer's PowerShell script policy for that process. They do not change the system policy. The build script detects the installed CodeBlocks GCC/Pthreads compiler and JDK. Elsewhere, install GCC with POSIX Pthreads and a JDK 8 or newer; set `JAVA_HOME` if necessary.
 
@@ -29,7 +32,7 @@ The menu is deliberately small:
 
 ```text
 +--------------------------------------+
-| FILE FINDER + ORGANIZER  /  C         |
+| FILE FINDER + ORGANIZER  /  C         |  (`/  JAVA`, `/  GO` in the other versions)
 +--------------------------------------+
   1  Find duplicates
   2  Preview / copy files by extension
@@ -92,12 +95,16 @@ These use the same code as the interactive menu, and make repeatable comparisons
 .\run.cmd java scan samples/input --threads 0
 .\run.cmd java scan samples/input --threads 2
 .\run.cmd java scan samples/input --threads 4
+.\run.cmd go scan samples/input --threads 0
+.\run.cmd go scan samples/input --threads 2
+.\run.cmd go scan samples/input --threads 4
 
 # Preview only:
 .\run.cmd java organize samples/input samples/organized --threads 4
 
 # Apply the copy plan:
 .\run.cmd java organize samples/input samples/organized --threads 4 --apply
+.\run.cmd go organize samples/input samples/organized --threads 4 --apply
 ```
 
 For example, `batch_01/set_00/file_0000.txt` is copied to `txt/batch_01/set_00/file_0000.txt` under the output folder. Keeping the relative subfolders avoids collisions between files with the same name. Extension matching ignores ASCII case; hidden files and missing/unusual extensions go to `other`.
@@ -109,7 +116,7 @@ py -3 scripts/test_project.py
 py -3 scripts/benchmark.py
 ```
 
-The benchmark runs **both tasks** in both languages with sequential, 2-worker, and 4-worker execution. It warms up scans and copies, then verifies every trial across three shuffled rounds. Use `--seed` to reproduce the trial order. New measurements go to `results/latest/` by default, and `--output` selects a different folder.
+The benchmark runs **both tasks** in every built language (C, Java, and Go) with sequential, 2-worker, and 4-worker execution. It warms up scans and copies, then verifies every trial across three shuffled rounds. Use `--seed` to reproduce the trial order. New measurements go to `results/latest/` by default, and `--output` selects a different folder.
 
 - [Windows C copy optimization and before/after measurements](results/WINDOWS_COPY.md)
 - [Windows rerun with shuffled scan and copy trials](results/interleaved-windows/REPORT.md)
@@ -125,12 +132,13 @@ Output lines are tab-separated. `DUPLICATE` contains keeper path, duplicate path
 
 ## Linux / WSL
 
-Install GCC, Pthreads development support, a JDK, Make, and Python 3.11+. Then:
+Install GCC, Pthreads development support, a JDK, Go, Make, and Python 3.11+. Then:
 
 ```bash
 make
 ./build/file_organizer
 java -cp build/java FileOrganizer
+./build/file_organizer_go
 make samples     # Only if samples/input is absent or empty.
 make test
 make benchmark
@@ -141,6 +149,7 @@ make benchmark
 ```text
 c/file_organizer.c          Complete C version (POSIX Pthreads)
 java/FileOrganizer.java    Complete independent Java version (Thread)
+go/file_organizer.go       Complete independent Go version (goroutines, sync.Mutex/WaitGroup)
 scripts/generate_samples.py
 scripts/test_project.py
 scripts/benchmark.py
@@ -156,6 +165,6 @@ Both sequential and parallel modes live in each language's single source file so
 
 This is a teaching project: a lock-protected queue and a simple duplicate search, with no database, JNI, thread framework or dependencies. Work on an unchanged source folder during a run. Filesystem permissions are respected; errors return a nonzero exit status.
 
-The organizer copies files and never removes duplicates or overwrites an existing output file. Completed copies remain if a later file fails. Source/output folders must already exist and must be separate, with neither inside the other. Symbolic links and Windows reparse points are skipped by the C collector; Java uses a walk without following symbolic links. Do not modify directory links while a run is in progress.
+The organizer copies files and never removes duplicates or overwrites an existing output file. Completed copies remain if a later file fails. Source/output folders must already exist and must be separate, with neither inside the other. Symbolic links and Windows reparse points are skipped by the C collector; Java uses a walk without following symbolic links, and Go's `WalkDir` likewise never follows them. Do not modify directory links while a run is in progress.
 
-For reliable Windows cross-language comparisons, use ASCII paths as in the supplied dataset. C uses the Windows narrow-character filesystem API. Windows paths must fit the platform's supported path length, and C caps path buffers at 4096 bytes. Names containing tabs or newlines are rejected to preserve the result format. The Windows C copy API can retain file attributes and timestamps. POSIX C and Java copy the file contents. The duplicate metadata search is O(n²), intentionally simple for this dataset.
+For reliable Windows cross-language comparisons, use ASCII paths as in the supplied dataset. C uses the Windows narrow-character filesystem API. Windows paths must fit the platform's supported path length, and C caps path buffers at 4096 bytes. Names containing tabs or newlines are rejected to preserve the result format. The Windows C copy API can retain file attributes and timestamps. POSIX C, Java, and Go copy the file contents. The duplicate metadata search is O(n²), intentionally simple for this dataset.
