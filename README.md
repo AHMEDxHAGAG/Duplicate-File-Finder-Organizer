@@ -111,7 +111,8 @@ py -3 scripts/benchmark.py
 
 The benchmark runs **both tasks**, in both languages, with sequential, 2-worker and 4-worker execution. It performs three trials for each configuration and verifies the results of every trial. Results are measured on the machine running it.
 
-- [Measured report, calculations and conclusions](results/REPORT.md)
+- [Windows C copy optimization and before/after measurements](results/WINDOWS_COPY.md)
+- [Original benchmark report, calculations and conclusions](results/REPORT.md)
 - [Raw trials](results/raw.csv) and [median results](results/summary.csv)
 - [Execution-time graph](results/execution-time.svg) and [speedup graph](results/speedup.svg)
 - [How the code and threads work](docs/HOW_IT_WORKS.md)
@@ -156,4 +157,4 @@ This is a teaching project: a lock-protected queue and a simple duplicate search
 
 The organizer copies files and never removes duplicates or overwrites an existing output file. Completed copies remain if a later file fails. Source/output folders must already exist and must be separate, with neither inside the other. Symbolic links and Windows reparse points are skipped by the C collector; Java uses a walk without following symbolic links. Do not modify directory links while a run is in progress.
 
-For reliable Windows cross-language comparisons, use ASCII paths (as in the supplied dataset): C uses the Windows narrow-character filesystem API. Windows paths must fit the platform's supported path length; C also caps path buffers at 4096 bytes. Names containing tabs or newlines are rejected to preserve the result format. Metadata/permissions/timestamps are not copied. The duplicate metadata search is O(n²), intentionally simple for this dataset.
+For reliable Windows cross-language comparisons, use ASCII paths as in the supplied dataset. C uses the Windows narrow-character filesystem API. Windows paths must fit the platform's supported path length, and C caps path buffers at 4096 bytes. Names containing tabs or newlines are rejected to preserve the result format. The Windows C copy API can retain file attributes and timestamps. POSIX C and Java copy the file contents. The duplicate metadata search is O(n²), intentionally simple for this dataset.

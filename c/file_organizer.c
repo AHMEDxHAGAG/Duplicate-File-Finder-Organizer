@@ -12,21 +12,16 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <sys/stat.h>
-#include <fcntl.h>
 #include <pthread.h>
 #ifdef _WIN32
 #include <windows.h>
 #include <direct.h>
-#include <io.h>
 #define mkdir_one(p) _mkdir(p)
-#define close_fd _close
-#define fd_stream(fd) _fdopen(fd, "wb")
 #else
+#include <fcntl.h>
 #include <unistd.h>
 #include <time.h>
 #define mkdir_one(p) mkdir(p, 0777)
-#define close_fd close
-#define fd_stream(fd) fdopen(fd, "wb")
 #endif
 
 #define PATH_CAP 4096
@@ -49,6 +44,9 @@ typedef struct {
 static File *files;
 static size_t file_count, capacity, next_file;
 static char source[PATH_CAP], destination[PATH_CAP];
+#ifdef _WIN32
+static char copy_staging[PATH_CAP];
+#endif
 static int copying;
 static pthread_mutex_t queue_lock = PTHREAD_MUTEX_INITIALIZER;
 
@@ -223,21 +221,52 @@ static void hash_file(File *file) {
     file->ok = ok;
 }
 
+#ifdef _WIN32
+static void create_copy_staging(void) {
+    char name[64];
+    for (unsigned attempt = 0; attempt < 32; attempt++) {
+        snprintf(name, sizeof(name), ".organizer-%lu-%u", (unsigned long)GetCurrentProcessId(), attempt);
+        join_path(copy_staging, destination, name);
+        if (CreateDirectoryA(copy_staging, NULL)) return;
+        if (GetLastError() != ERROR_ALREADY_EXISTS) break;
+    }
+    fail("Cannot create temporary copy folder.");
+}
+
+static void discard_staged_copy(const char *path) {
+    if (DeleteFileA(path)) return;
+    DWORD attributes = GetFileAttributesA(path);
+    if (attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_READONLY)) {
+        if (SetFileAttributesA(path, attributes & ~FILE_ATTRIBUTE_READONLY)) DeleteFileA(path);
+    }
+}
+#endif
+
 static void copy_file(File *file) {
     char from[PATH_CAP], to[PATH_CAP];
-    unsigned char buffer[BUFFER_SIZE];
     join_path(from, source, file->relative);
     target_path(file, to);
+#ifdef _WIN32
+    char staged[PATH_CAP], name[32];
+    snprintf(name, sizeof(name), "%zu.tmp", (size_t)(file - files));
+    join_path(staged, copy_staging, name);
+    /* Copy to a private path so the final rename can reject files and dangling links. */
+    WIN32_FILE_ATTRIBUTE_DATA info;
+    file->ok = CopyFileExA(from, staged, NULL, NULL, NULL,
+                          COPY_FILE_FAIL_IF_EXISTS | COPY_FILE_COPY_SYMLINK) &&
+               GetFileAttributesExA(staged, GetFileExInfoStandard, &info) &&
+               !(info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) &&
+               (((uint64_t)info.nFileSizeHigh << 32) | info.nFileSizeLow) == file->size &&
+               MoveFileExA(staged, to, 0);
+    if (!file->ok) discard_staged_copy(staged);
+#else
+    unsigned char buffer[BUFFER_SIZE];
     FILE *in = fopen(from, "rb");
     if (!in) return;
-#ifdef _WIN32
-    int fd = _open(to, _O_WRONLY | _O_CREAT | _O_EXCL | _O_BINARY, _S_IREAD | _S_IWRITE);
-#else
     int fd = open(to, O_WRONLY | O_CREAT | O_EXCL, 0666);
-#endif
     if (fd < 0) { fclose(in); return; }
-    FILE *out = fd_stream(fd);
-    if (!out) { close_fd(fd); fclose(in); remove(to); return; }
+    FILE *out = fdopen(fd, "wb");
+    if (!out) { close(fd); fclose(in); remove(to); return; }
     size_t n;
     uint64_t bytes = 0;
     int ok = 1;
@@ -245,11 +274,12 @@ static void copy_file(File *file) {
         if (fwrite(buffer, 1, n, out) != n) { ok = 0; break; }
         bytes += n;
     }
-    if (ferror(in) || bytes != file->size) ok = 0;
+    if (ferror(in)) ok = 0;
     if (fclose(in)) ok = 0;
     if (fclose(out)) ok = 0;
-    file->ok = ok;
-    if (!ok) remove(to); /* Remove only the incomplete file this worker created. */
+    file->ok = ok && bytes == file->size;
+    if (!file->ok) remove(to); /* Remove only the incomplete file this worker created. */
+#endif
 }
 
 static void process_file(size_t index) {
@@ -322,23 +352,30 @@ static int run(const char *command, const char *root, const char *dest,
             goto cleanup;
         }
     }
+#ifdef _WIN32
+    if (copying && file_count) create_copy_staging();
+#endif
     double prepared = now_ms();
     Worker workers[MAX_THREADS] = {{0}};
     pthread_t handles[MAX_THREADS];
+    int created = 0;
     if (!threads) {
         /* Genuine sequential baseline: no worker threads or queue locking. */
         for (size_t i = 0; i < file_count; i++) process_file(i);
     } else {
-        int created = 0;
         for (int i = 0; i < threads; i++) {
             workers[i].id = i + 1;
             if (pthread_create(&handles[i], NULL, worker_main, &workers[i])) break;
             created++;
         }
         for (int i = 0; i < created; i++) pthread_join(handles[i], NULL);
-        if (created != threads) fail("Could not start all requested threads.");
     }
     double worked = now_ms();
+#ifdef _WIN32
+    if (copying && file_count && !RemoveDirectoryA(copy_staging))
+        fail("Cannot remove temporary copy folder.");
+#endif
+    if (created != threads) fail("Could not start all requested threads.");
     for (size_t i = 0; i < file_count; i++)
         if (!files[i].ok) { fprintf(stderr, "Failed: %s\n", files[i].relative); fail("Operation incomplete."); }
     size_t duplicates = 0;

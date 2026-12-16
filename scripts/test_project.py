@@ -60,6 +60,15 @@ def main():
                 result = run(command, "organize", source, bad_output, "--apply", check=False)
                 assert result.returncode != 0
                 assertions += 1
+            if link_tested:
+                link_output = base / f"{language}-link-output"
+                (link_output / "txt").mkdir(parents=True)
+                dangling = link_output / "txt/a.txt"
+                missing = base / "missing-link-target.txt"
+                dangling.symlink_to(missing)
+                collision = run(command, "organize", source, link_output, "--apply", check=False)
+                assert collision.returncode != 0 and dangling.is_symlink() and not missing.exists()
+                assertions += 1
             empty = base / f"empty-{language}"
             empty.mkdir()
             assert records(run(command, "scan", empty, "--threads", 4).stdout) == ["SUMMARY\t0\t0\t0\t0"]

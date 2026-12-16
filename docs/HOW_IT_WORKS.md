@@ -100,6 +100,8 @@ Destination:  md/batch_02/set_03/file_0011.md
 
 The main thread creates the necessary output subfolders. Workers then use the same queue to copy different files. Output files are created exclusively, so existing files cannot be overwritten. Keeping the original relative paths prevents same-name files in different subfolders from colliding. Files without a suitable extension go into `other`.
 
+On Windows, the C worker copies each file to a temporary path using `CopyFileExA`, checks its size, and renames it into place without replacing an existing destination. This also protects dangling links. The Windows API can preserve file attributes, timestamps, and alternate streams. The POSIX C and Java implementations copy file contents using 64 KiB blocks.
+
 The source and output folders must be separate. Every source file, including duplicate copies, is preserved and copied. Organization is a separate operation from duplicate detection; this keeps both tasks easy to understand and measure.
 
 ## 6. Why join is necessary
