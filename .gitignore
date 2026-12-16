@@ -2,6 +2,7 @@ build/
 samples/organized/
 __pycache__/
 tmp/
+/results/latest/
 output/*.zip
 output/pdf/Duplicate-File-Finder-Report.pdf
 report/*.log

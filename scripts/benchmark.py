@@ -6,6 +6,7 @@ import html
 import os
 from pathlib import Path
 import platform
+import random
 import statistics
 import subprocess
 import tempfile
@@ -52,10 +53,33 @@ def version(command):
         return "not available"
 
 
+def measure(command, task, source, threads, before, expected):
+    with tempfile.TemporaryDirectory(prefix="benchmark-", dir=ROOT / "tmp") as temp:
+        arguments = [task, source]
+        if task == "organize":
+            arguments.extend((temp, "--apply"))
+        arguments.extend(("--threads", threads, "--quiet"))
+        started = time.perf_counter()
+        result = run(command, *arguments)
+        wall_ms = (time.perf_counter() - started) * 1000
+        if task == "scan":
+            assert records(result.stdout) == expected, "Duplicate output is incorrect"
+        else:
+            verify_copy(before, Path(temp))
+            assert records(result.stdout) == [f"SUMMARY\t{len(before)}\t0\t0\t{len(before)}"]
+        timing = next(line for line in result.stdout.splitlines() if line.startswith("TIME\t"))
+        total, prepare, work, finish = map(float, timing.split("\t")[1:])
+        return dict(total_ms=total, prepare_ms=prepare, work_ms=work, finish_ms=finish,
+                    process_wall_ms=round(wall_ms, 3))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input", type=Path, default=ROOT / "samples/input")
     parser.add_argument("--repeats", type=int, default=3)
+    parser.add_argument("--seed", type=int, default=8904, help="Seed for the order of trials")
+    parser.add_argument("--output", type=Path, default=ROOT / "results/latest",
+                        help="Output folder for the new report, CSVs, and graphs")
     args = parser.parse_args()
     if args.repeats < 1:
         parser.error("repeats must be positive")
@@ -65,45 +89,39 @@ def main():
     programs = commands()
     before = snapshot(source)
     expected = expected_records(source)
-    output = ROOT / "results"
-    output.mkdir(exist_ok=True)
+    output = args.output.resolve()
+    if output.is_relative_to(source):
+        parser.error("the output folder must be outside the benchmark input folder")
+    output.mkdir(parents=True, exist_ok=True)
     (ROOT / "tmp").mkdir(exist_ok=True)
     raw = []
     results = []
 
-    # Warm the filesystem cache. Each measured Java invocation still has a fresh JVM.
-    for command in programs.values():
-        assert records(run(command, "scan", source, "--threads", 0, "--quiet").stdout) == expected
-    for task in ("scan", "organize"):
-        for language, command in programs.items():
-            for threads in (0, 2, 4):
-                measurements = []
-                for repeat in range(1, args.repeats + 1):
-                    with tempfile.TemporaryDirectory(prefix="benchmark-", dir=ROOT / "tmp") as temp:
-                        arguments = [task, source]
-                        if task == "organize":
-                            arguments += [temp, "--apply"]
-                        arguments += ["--threads", threads, "--quiet"]
-                        started = time.perf_counter()
-                        result = run(command, *arguments)
-                        wall_ms = (time.perf_counter() - started) * 1000
-                        if task == "scan":
-                            assert records(result.stdout) == expected, "Duplicate output is incorrect"
-                        else:
-                            verify_copy(before, Path(temp))
-                            assert records(result.stdout) == [f"SUMMARY\t{len(before)}\t0\t0\t{len(before)}"]
-                        timing = next(line for line in result.stdout.splitlines() if line.startswith("TIME\t"))
-                        total, prepare, work, finish = map(float, timing.split("\t")[1:])
-                        row = dict(task=task, language=language, threads=threads, repeat=repeat,
-                                   total_ms=total, prepare_ms=prepare, work_ms=work,
-                                   finish_ms=finish, process_wall_ms=round(wall_ms, 3))
-                        raw.append(row)
-                        measurements.append(row)
-                medians = {key: statistics.median(r[key] for r in measurements)
-                           for key in ("total_ms", "prepare_ms", "work_ms", "finish_ms", "process_wall_ms")}
-                row = dict(task=task, language=language, threads=threads, **medians)
-                results.append(row)
-                print(f"{task:8} {language:4} {'seq' if threads == 0 else threads!s:>3}: {medians['total_ms']:9.3f} ms; verified", flush=True)
+    tasks = ("scan", "organize")
+    # Warm the read and copy workloads. Each measured Java invocation still has a fresh JVM.
+    for task in tasks:
+        for command in programs.values():
+            measure(command, task, source, 0, before, expected)
+    print("Verified warm-up scans and copies for both languages.", flush=True)
+
+    configurations = [(task, language, threads) for task in tasks for language in programs
+                      for threads in (0, 2, 4)]
+    measurements = {configuration: [] for configuration in configurations}
+    rng = random.Random(args.seed)
+    for repeat in range(1, args.repeats + 1):
+        order = configurations.copy()
+        rng.shuffle(order)
+        for position, configuration in enumerate(order, 1):
+            task, language, threads = configuration
+            timings = measure(programs[language], task, source, threads, before, expected)
+            measurements[configuration].append(timings)
+            raw.append(dict(task=task, language=language, threads=threads, repeat=repeat,
+                            order_in_round=position, **timings))
+        print(f"Verified round {repeat}/{args.repeats}.", flush=True)
+
+    for (task, language, threads), trials in measurements.items():
+        medians = {name: statistics.median(trial[name] for trial in trials) for name in trials[0]}
+        results.append(dict(task=task, language=language, threads=threads, **medians))
     assert snapshot(source) == before, "Source files changed"
     for row in results:
         baseline = next(r for r in results if r["task"] == row["task"] and r["language"] == row["language"] and r["threads"] == 0)
@@ -124,8 +142,9 @@ def main():
              f"Generated: {datetime.now(timezone.utc).isoformat(timespec='seconds')}", "",
              "## Project and environment", "",
              "Find exact duplicate files, then batch-copy files into extension folders. "
-             "Both implementations use the same traversal, FNV-1a filtering, byte verification, "
-             "shared work queue, 64 KiB buffers, and deterministic output ordering.", "",
+             "Both implementations use recursive traversal, FNV-1a filtering, byte verification, "
+             "a shared work queue, and deterministic output ordering. Windows C delegates each "
+             "copy to the operating system. POSIX C and Java copy file contents in 64 KiB blocks.", "",
              f"- OS: {platform.platform()}", f"- CPU: {platform.processor() or 'not reported'}",
              f"- Logical CPUs: {os.cpu_count()}", f"- C compiler: {version(compiler)}",
              f"- Java runtime: {version([programs['Java'][0], '-version'])}",
@@ -133,19 +152,19 @@ def main():
              f"- Input: {len(before)} files, {sum(p.stat().st_size for p in source.rglob('*') if p.is_file()) / 2**20:.1f} MiB",
              f"- Verified scan summary: `{expected[-1].replace(chr(9), ' | ')}`", "",
              "## Methodology", "",
-             f"Each task/language/configuration was run {args.repeats} times; the table uses the median. "
-             "Thread count 0 is a genuine sequential baseline, without worker creation or queue locking. "
-             "The 2- and 4-thread modes run the same work. Scans identify and byte-verify duplicate files; "
+             f"Each task/language/configuration ran {args.repeats} times and the tables show medians. "
+             f"Each round shuffled all configurations using a random generator seeded with {args.seed}. "
+             "The raw CSV records the actual trial order. Thread count 0 runs on the main thread. "
+             "The 2- and 4-thread modes run the same work. Scans identify and byte-verify duplicate files. "
              "organization copies every file into a fresh, separate destination. SHA-256 validation happens "
              "outside the measured program time, for every scan and every copied file. Cleanup is also outside timing.", "",
              "The monotonic program clock includes collection/sorting, worker creation, file processing, "
              "joins, and duplicate verification (or output-directory preparation for copying). Root-path "
              "validation and result printing are excluded. The raw CSV also records process wall time, "
              "which includes process/JVM startup and output capture. Java uses a new JVM for each run, "
-             "so JIT compilation during the operation is included; these are short-lived command runs, "
-             "not a steady-state JVM benchmark. A preliminary scan warms filesystem caches. Runs use "
-             "fixed order and cached input; disk caching, background load, garbage collection and "
-             "short run durations can affect the measurements. Copies are not fsynced to durable storage.", "",
+             "so JIT compilation during the operation is included. Both languages perform an untimed "
+             "scan and copy before the shuffled rounds. Disk caching, background load, garbage collection "
+             "and short run durations can affect the measurements. Timed copies use normal cached writes.", "",
              "## Measurements", "",
              "| Task | Language | Workers | Median ms | Speedup | Efficiency | Process wall ms |",
              "|---|---|---:|---:|---:|---:|---:|"]

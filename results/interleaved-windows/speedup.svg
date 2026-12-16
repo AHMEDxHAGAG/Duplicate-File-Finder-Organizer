@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390">
+<rect width="960" height="390" fill="white"/>
+<g font-family="sans-serif" font-size="13" fill="#172b43">
+<text x="480" y="28" text-anchor="middle" font-size="19">Speedup over each language&#x27;s sequential baseline (higher is faster)</text>
+<text x="65" y="55" font-size="16">Scan</text>
+<line x1="65" y1="310.0" x2="410" y2="310.0" stroke="#dce3eb"/>
+<text x="57" y="314.0" text-anchor="end">0.0</text>
+<line x1="65" y1="263.0" x2="410" y2="263.0" stroke="#dce3eb"/>
+<text x="57" y="267.0" text-anchor="end">0.5</text>
+<line x1="65" y1="216.0" x2="410" y2="216.0" stroke="#dce3eb"/>
+<text x="57" y="220.0" text-anchor="end">1.0</text>
+<line x1="65" y1="169.0" x2="410" y2="169.0" stroke="#dce3eb"/>
+<text x="57" y="173.0" text-anchor="end">1.4</text>
+<line x1="65" y1="122.0" x2="410" y2="122.0" stroke="#dce3eb"/>
+<text x="57" y="126.0" text-anchor="end">1.9</text>
+<line x1="65" y1="75.0" x2="410" y2="75.0" stroke="#dce3eb"/>
+<text x="57" y="79.0" text-anchor="end">2.4</text>
+<text x="65.0" y="334" text-anchor="middle">Sequential</text>
+<text x="237.5" y="334" text-anchor="middle">2 threads</text>
+<text x="410.0" y="334" text-anchor="middle">4 threads</text>
+<polyline points="65.0,212.5435812311817 237.5,160.3545626865 410.0,105.65217391304346" fill="none" stroke="#1664c0" stroke-width="2"/>
+<circle cx="65.0" cy="212.5435812311817" r="4" fill="#1664c0"/>
+<text x="65.0" y="202.5435812311817" text-anchor="middle" fill="#1664c0">1.00</text>
+<circle cx="237.5" cy="160.3545626865" r="4" fill="#1664c0"/>
+<text x="237.5" y="150.3545626865" text-anchor="middle" fill="#1664c0">1.54</text>
+<circle cx="410.0" cy="105.65217391304346" r="4" fill="#1664c0"/>
+<text x="410.0" y="95.65217391304346" text-anchor="middle" fill="#1664c0">2.10</text>
+<polyline points="65.0,212.5435812311817 237.5,176.6268093760226 410.0,153.36465917378098" fill="none" stroke="#c94726" stroke-width="2"/>
+<circle cx="65.0" cy="212.5435812311817" r="4" fill="#c94726"/>
+<text x="65.0" y="230.5435812311817" text-anchor="middle" fill="#c94726">1.00</text>
+<circle cx="237.5" cy="176.6268093760226" r="4" fill="#c94726"/>
+<text x="237.5" y="194.6268093760226" text-anchor="middle" fill="#c94726">1.37</text>
+<circle cx="410.0" cy="153.36465917378098" r="4" fill="#c94726"/>
+<text x="410.0" y="171.36465917378098" text-anchor="middle" fill="#c94726">1.61</text>
+<text x="545" y="55" font-size="16">Organize</text>
+<line x1="545" y1="310.0" x2="890" y2="310.0" stroke="#dce3eb"/>
+<text x="537" y="314.0" text-anchor="end">0.0</text>
+<line x1="545" y1="263.0" x2="890" y2="263.0" stroke="#dce3eb"/>
+<text x="537" y="267.0" text-anchor="end">0.3</text>
+<line x1="545" y1="216.0" x2="890" y2="216.0" stroke="#dce3eb"/>
+<text x="537" y="220.0" text-anchor="end">0.7</text>
+<line x1="545" y1="169.0" x2="890" y2="169.0" stroke="#dce3eb"/>
+<text x="537" y="173.0" text-anchor="end">1.0</text>
+<line x1="545" y1="122.0" x2="890" y2="122.0" stroke="#dce3eb"/>
+<text x="537" y="126.0" text-anchor="end">1.4</text>
+<line x1="545" y1="75.0" x2="890" y2="75.0" stroke="#dce3eb"/>
+<text x="537" y="79.0" text-anchor="end">1.7</text>
+<text x="545.0" y="334" text-anchor="middle">Sequential</text>
+<text x="717.5" y="334" text-anchor="middle">2 threads</text>
+<text x="890.0" y="334" text-anchor="middle">4 threads</text>
+<polyline points="545.0,174.61727125386574 717.5,143.03275534558338 890.0,156.1443250909506" fill="none" stroke="#1664c0" stroke-width="2"/>
+<circle cx="545.0" cy="174.61727125386574" r="4" fill="#1664c0"/>
+<text x="545.0" y="164.61727125386574" text-anchor="middle" fill="#1664c0">1.00</text>
+<circle cx="717.5" cy="143.03275534558338" r="4" fill="#1664c0"/>
+<text x="717.5" y="133.03275534558338" text-anchor="middle" fill="#1664c0">1.23</text>
+<circle cx="890.0" cy="156.1443250909506" r="4" fill="#1664c0"/>
+<text x="890.0" y="146.1443250909506" text-anchor="middle" fill="#1664c0">1.14</text>
+<polyline points="545.0,174.61727125386574 717.5,108.24378938024928 890.0,105.65217391304346" fill="none" stroke="#c94726" stroke-width="2"/>
+<circle cx="545.0" cy="174.61727125386574" r="4" fill="#c94726"/>
+<text x="545.0" y="192.61727125386574" text-anchor="middle" fill="#c94726">1.00</text>
+<circle cx="717.5" cy="108.24378938024928" r="4" fill="#c94726"/>
+<text x="717.5" y="126.24378938024928" text-anchor="middle" fill="#c94726">1.49</text>
+<circle cx="890.0" cy="105.65217391304346" r="4" fill="#c94726"/>
+<text x="890.0" y="123.65217391304346" text-anchor="middle" fill="#c94726">1.51</text>
+<text x="360" y="375" fill="#1664c0">C</text>
+<text x="480" y="375" fill="#c94726">Java</text>
+</g></svg>

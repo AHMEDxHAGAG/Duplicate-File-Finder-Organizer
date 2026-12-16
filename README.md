@@ -109,9 +109,10 @@ py -3 scripts/test_project.py
 py -3 scripts/benchmark.py
 ```
 
-The benchmark runs **both tasks**, in both languages, with sequential, 2-worker and 4-worker execution. It performs three trials for each configuration and verifies the results of every trial. Results are measured on the machine running it.
+The benchmark runs **both tasks** in both languages with sequential, 2-worker, and 4-worker execution. It warms up scans and copies, then verifies every trial across three shuffled rounds. Use `--seed` to reproduce the trial order. New measurements go to `results/latest/` by default, and `--output` selects a different folder.
 
 - [Windows C copy optimization and before/after measurements](results/WINDOWS_COPY.md)
+- [Windows rerun with shuffled scan and copy trials](results/interleaved-windows/REPORT.md)
 - [Original benchmark report, calculations and conclusions](results/REPORT.md)
 - [Raw trials](results/raw.csv) and [median results](results/summary.csv)
 - [Execution-time graph](results/execution-time.svg) and [speedup graph](results/speedup.svg)
