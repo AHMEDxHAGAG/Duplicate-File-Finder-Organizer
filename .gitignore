@@ -1,0 +1,14 @@
+build/
+samples/organized/
+__pycache__/
+tmp/
+output/*.zip
+output/pdf/Duplicate-File-Finder-Report.pdf
+report/*.log
+report/*.aux
+report/*.out
+report/*.toc
+report/*.lof
+report/*.lot
+report/*.lol
+/Chapter4 Multithreading ProjectSem6.pdf

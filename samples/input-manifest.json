@@ -1,0 +1,9 @@
+{
+  "seed": 42,
+  "files": 640,
+  "distinct_contents": 160,
+  "duplicate_files": 480,
+  "bytes_per_file": 131072,
+  "duplicate_bytes": 62914560,
+  "total_bytes": 83886080
+}

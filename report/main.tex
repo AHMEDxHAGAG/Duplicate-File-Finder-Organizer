@@ -1,0 +1,383 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=20mm,includeheadfoot,headheight=15pt,footskip=22pt]{geometry}
+\usepackage[subtle,margins=normal]{savetrees}
+\usepackage{amsmath,graphicx,fancyhdr,enumitem,booktabs,tabularx,array,listings,xcolor,float}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{titlesec}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{hyperref}
+\definecolor{navy}{HTML}{14274B}
+\definecolor{teal}{HTML}{086663}
+\definecolor{ink}{HTML}{1B2533}
+\definecolor{muted}{HTML}{526173}
+\definecolor{panel}{HTML}{EDF5F4}
+\definecolor{paperblue}{HTML}{F3F6FA}
+\definecolor{discRed}{HTML}{A52828}
+\hypersetup{colorlinks=true,linkcolor=navy,urlcolor=teal,citecolor=teal,
+ pdftitle={Duplicate File Finder and Batch Organizer - Project Report},
+ pdfsubject={Operating Systems: C and Java Multithreading Performance Comparison},
+ pdfauthor={Farah, Hagag, Halla, Jouiria, Mariam, Mostafa}}
+\graphicspath{{assets/}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\intextsep}{7pt plus 1pt minus 1pt}
+\captionsetup[figure]{skip=5pt}
+\setlength{\tabcolsep}{7pt}
+\renewcommand{\arraystretch}{1.19}
+\setcounter{tocdepth}{1}
+\setlist{leftmargin=*,itemsep=2pt,topsep=4pt}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{\thesubsection}{0.65em}{}
+\titlespacing*{\section}{0pt}{10pt}{5pt}
+\titlespacing*{\subsection}{0pt}{8pt}{3pt}
+\renewcommand{\headrulewidth}{0.35pt}
+\renewcommand{\footrulewidth}{0.35pt}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\bfseries\color{navy} File Finder and Organizer}
+\fancyhead[R]{\small\color{muted} Project Report}
+\fancyfoot[L]{\small\color{muted} Operating Systems: Threads \& Concurrency}
+\fancyfoot[C]{\small\bfseries\color{navy}\thepage}
+\fancyfoot[R]{\small\color{muted} C / Java}
+\fancypagestyle{plain}{
+ \fancyhf{}
+ \fancyhead[L]{\small\bfseries\color{navy} File Finder and Organizer}
+ \fancyhead[R]{\small\color{muted} Project Report}
+ \fancyfoot[L]{\small\color{muted} Operating Systems: Threads \& Concurrency}
+ \fancyfoot[C]{\small\bfseries\color{navy}\thepage}
+ \fancyfoot[R]{\small\color{muted} C / Java}
+ \renewcommand{\headrulewidth}{0.35pt}
+ \renewcommand{\footrulewidth}{0.35pt}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash\leavevmode\looseness=0\relax}X}
+\makeatletter
+\newcommand{\reportlistentry}[3]{\begingroup
+ \let\reportunlabelednumber\numberline
+ \def\numberline##1{\reportunlabelednumber{#1~##1}}%
+ \@dottedtocline{1}{0pt}{18mm}{#2}{#3}\endgroup}
+\renewcommand{\l@figure}[2]{\reportlistentry{Figure}{#1}{#2}}
+\renewcommand{\l@table}[2]{\reportlistentry{Table}{#1}{#2}}
+\renewcommand{\l@lstlisting}[2]{\reportlistentry{Listing}{#1}{#2}}
+\makeatother
+\lstdefinestyle{engine}{basicstyle=\footnotesize\ttfamily,numbers=left,
+ numberstyle=\scriptsize\color{muted},numbersep=7pt,xleftmargin=1.7em,
+ backgroundcolor=\color{paperblue},rulecolor=\color{muted!40},frame=single,framesep=5pt,
+ keywordstyle=\bfseries\color{teal},commentstyle=\color{muted},stringstyle=\color{discRed},
+ columns=fullflexible,keepspaces=true,showstringspaces=false,breaklines=true,
+ breakatwhitespace=true,captionpos=b,aboveskip=8pt,belowskip=4pt}
+\lstset{style=engine}
+\newcommand{\note}[2]{\par\smallskip\begingroup\setlength{\fboxsep}{8pt}%
+ \noindent\colorbox{panel}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+ \small\textcolor{teal}{\textbf{#1}}\par\smallskip #2
+ \end{minipage}}\endgroup\par\smallskip}
+
+\begin{document}\color{ink}
+\hypersetup{pageanchor=false}
+\begin{titlepage}\thispagestyle{empty}\centering
+\vspace*{2mm}
+\includegraphics[height=40mm]{aast-crest.png}\par
+\vspace{7mm}
+{\large\bfseries Arab Academy for Science, Technology\\and Maritime Transport\par}
+\vspace{3mm}
+{\normalsize Faculty of Computing and Information Technology\par}
+\vspace{7mm}
+{\color{teal}\rule{0.61\textwidth}{1pt}}\par
+\vspace{8mm}
+{\fontsize{31}{35}\selectfont\bfseries\color{navy} Duplicate File Finder\\and Batch Organizer\par}
+\vspace{4mm}
+{\Large C and Java Multithreading Comparison\par}
+\vspace{3mm}
+{\normalsize\color{muted} Operating Systems -- Chapter 4 Project\\Dr. Aghabi Abosaif\par}
+\vspace{8mm}
+\begin{minipage}{0.78\textwidth}
+{\bfseries\color{teal} Project team}\par\smallskip
+\begin{tabularx}{\linewidth}{@{}Y@{}}\toprule
+\textbf{Name}\\\midrule
+Farah\\
+Hagag\\
+Halla\\
+Jouiria\\
+Mariam\\
+Mostafa\\\bottomrule
+\end{tabularx}\end{minipage}
+\vfill
+{\small\color{muted} 12/17/2026\par}
+\end{titlepage}
+\hypersetup{pageanchor=true}\pagenumbering{roman}
+
+\section*{Abstract}\addcontentsline{toc}{section}{Abstract}
+This project implements a terminal-based duplicate file finder and batch organizer independently in C and Java. Each implementation has a true sequential mode and a multithreaded mode using POSIX Pthreads or Java threads. Workers share a small lock-protected job queue and process different files outside the lock. Potential duplicates are filtered by file size and a 64-bit FNV-1a fingerprint, then verified byte for byte. Organization previews a plan and copies files into extension folders without changing the originals.
+
+The experiment used the same 640-file, 80 MiB dataset, containing 160 distinct contents and 480 extra duplicate copies. Both tasks were measured at sequential, two-worker and four-worker configurations, with three trials each. Every measured result passed independent SHA-256 validation. At four workers, scan speedup was 2.099 times in C and 1.439 times in Java; organization speedup was 1.258 times and 1.306 times respectively. The report explains synchronization, measurements, efficiency, correctness and Amdahl's Law, including the limits imposed by serial work and shared storage.
+
+\textbf{Keywords}\enspace multithreading, POSIX Pthreads, Java threads, mutex, duplicate files, speedup.
+\clearpage
+\begingroup\small\setlength{\parskip}{0pt}\tableofcontents\endgroup
+\clearpage
+\phantomsection\addcontentsline{toc}{section}{List of Figures}\listoffigures
+\phantomsection\addcontentsline{toc}{section}{List of Tables}\listoftables
+\phantomsection\addcontentsline{toc}{section}{List of Source Code Listings}
+\renewcommand{\lstlistlistingname}{List of Source Code Listings}\lstlistoflistings
+\clearpage\pagenumbering{arabic}
+
+\section{Introduction and Project Proposal}
+Mixed project folders often contain repeated content and many file types. Finding duplicate copies and sorting files manually becomes tedious as the number of files grows. This project provides two simple terminal operations: identify exact duplicate contents and copy a batch of files into folders named after their extensions.
+
+\subsection{Proposed application}
+The application recursively lists regular files. For duplicate detection, it computes a fingerprint for each file and verifies equal candidates by reading their bytes. For organization, it previews destination paths and copies files only after confirmation. Relative subfolders are retained, so equal filenames in different folders do not collide. Source files are preserved.
+
+\subsection{Why multiple threads may help}
+Hashing one file does not depend on hashing another. Copying separate files is also independent. Multiple workers can therefore share these tasks, potentially using several CPU cores and overlapping file access. Directory collection, output-folder preparation and duplicate verification remain serial. Workers also share storage and memory bandwidth, so improvement must be measured rather than assumed.
+
+\subsection{Requirements and deliverables}
+The assignment requires the same project in C and Java, sequential and parallel execution, at least two thread configurations, recorded execution times, validated results and a performance report. Table~\ref{tab:requirements} maps those requirements to the submission.
+\begin{table}[H]\centering
+\caption{Submission requirements and their evidence}\label{tab:requirements}
+\begin{tabularx}{\linewidth}{@{}p{47mm}Y@{}}\toprule
+\textbf{Requirement} & \textbf{Evidence}\\\midrule
+Project proposal & This section and \texttt{docs/PROPOSAL.md}.\\
+Complete C and Java code & \texttt{c/file\_organizer.c} and \texttt{java/FileOrganizer.java}; complete copies accompany the report source.\\
+Sequential and parallel versions & Both modes are present in each independent source file; zero workers selects the direct sequential loop.\\
+Execution-time results & Three trials at sequential, two and four workers for both tasks and both languages.\\
+Test methodology & Section~\ref{sec:method}.\\
+Calculations and graphs & Sections~\ref{sec:results}--\ref{sec:analysis}.\\
+Correctness and conclusions & Section~\ref{sec:correctness}.\\\bottomrule
+\end{tabularx}\end{table}
+\note{Project scope}{The design deliberately uses one source file per language, ordinary worker threads and one queue lock. There is no GUI, database, JNI bridge or application framework. Lecturer approval of the proposed idea remains the external approval required by the assignment.}
+
+\clearpage
+\section{Design and File-Processing Algorithms}
+\subsection{Common processing pipeline}
+Both implementations follow the same steps:
+\begin{enumerate}
+\item Resolve the source folder, recursively collect regular files and sort relative paths.
+\item Select a sequential loop or start the requested number of workers.
+\item Hash or copy one claimed file at a time using a 64 KiB buffer.
+\item Join all workers, check results and perform any serial duplicate verification.
+\item Print results, each worker's completed count and measured phase times.
+\end{enumerate}
+\begin{figure}[H]\centering
+\fcolorbox{muted!40}{paperblue}{\parbox{0.91\linewidth}{\centering
+\textbf{Main thread: collect and sort files}\\[4pt]
+$\downarrow$\\[4pt]
+\textbf{Shared queue: briefly lock, claim an index, unlock}\\[4pt]
+$\downarrow$\\[4pt]
+\textbf{Worker 1 \quad Worker 2 \quad [Worker 3 \quad Worker 4]}\\
+Each worker hashes or copies its own claimed file\\[4pt]
+$\downarrow$\\[4pt]
+\textbf{Main thread: join, verify, summarize}}}
+\caption{Work distribution in the two-worker and four-worker modes}\label{fig:pipeline}
+\end{figure}
+
+\subsection{Duplicate detection}
+Each file receives a 64-bit FNV-1a fingerprint. Starting from the fixed offset basis, each byte is XORed into the hash and the value is multiplied by the FNV prime, retaining the low 64 bits. C uses \texttt{uint64\_t}; Java uses wrapping \texttt{long} arithmetic and converts bytes with \texttt{byte \& 255}. Both therefore calculate the same fingerprint.
+
+Equal size and fingerprint identify a \emph{candidate}, not a confirmed duplicate. After the work phase, the main thread compares candidate contents byte for byte. The first equal file in sorted order is the keeper. For a group of four identical files, the result contains one keeper and three extra duplicate copies. No file is deleted.
+
+\subsection{Batch organization}
+A file such as \texttt{batch\_01/set\_00/file\_0000.txt} is copied to
+\texttt{txt/batch\_01/set\_00/file\_0000.txt} under a separate output folder. ASCII extension matching ignores case; missing or unsuitable extensions go to \texttt{other}. The main thread creates output folders before workers copy files. Exclusive file creation prevents overwriting existing files. The original relative hierarchy prevents same-name collisions.
+
+The duplicate search is intentionally a simple $O(n^2)$ search over metadata; hashing and byte verification additionally read file contents. Copying reads and writes all file bytes. This design favors readability for the teaching dataset over an indexed production implementation.
+
+\clearpage
+\section{Multithreading and Shared Data}
+\subsection{Sequential baseline and worker creation}
+Zero workers selects a direct loop calling the same file-processing function on the main thread. It creates no worker threads and acquires no queue lock. This is different from a one-worker run, which still creates a thread. Parallel C uses \texttt{pthread\_create}; parallel Java constructs \texttt{Worker} objects and calls \texttt{start()}.
+
+\subsection{The critical section}
+Workers share a fixed file list and the next unclaimed index. Reading and advancing that index must be atomic as a group: otherwise two workers could claim the same file. C protects it with a mutex. Java's \texttt{WorkQueue.take()} is a synchronized method containing \texttt{return next++;}. Only one worker can claim an index at a time.
+
+\input{data/worker-listings.tex}
+
+\subsection{Private data and completion}
+The lock is released before file I/O, so workers do not serialize hashing or copying. Every claimed file has one owner; that worker writes only its own file result. Read buffers and completed counters are also private. The main thread calls \texttt{pthread\_join} or \texttt{join()} for every worker before reading results. Successful joins also provide visibility of completed worker writes, including Java's happens-before relationship.
+
+Job counts may differ between workers and between runs. This is expected with dynamic work sharing. Their sum must equal the number of input files, and results must be independent of scheduling order.
+
+\clearpage
+\section{Terminal Interface and Source Organization}
+The C and Java programs expose the same menu and direct command options. The menu stays small: find duplicates, preview/copy by extension, or exit. A worker count of zero requests sequential execution. The organizer shows a plan and asks the user to type \texttt{COPY} before applying it.
+
+\begin{lstlisting}[numbers=none,caption={Terminal menu layout shared by both implementations},label={lst:menu}]
++--------------------------------------+
+| FILE FINDER + ORGANIZER  /  C         |
++--------------------------------------+
+  1  Find duplicates
+  2  Preview / copy files by extension
+  0  Exit
+
+Choice: 1
+Source folder: samples/input
+Workers (0 = sequential, 2 or 4 recommended): 4
+\end{lstlisting}
+
+The menu listing illustrates entered input; the following result excerpt was captured from an actual four-worker C scan. Duplicate rows are omitted here to keep the example short. Worker counts and times are specific to that run, rather than benchmark medians.
+\lstinputlisting[numbers=none,caption={Actual four-worker C result excerpt},label={lst:actual}]{data/tui-c.txt}
+
+\begin{table}[H]\centering
+\caption{Source files and responsibilities}\label{tab:source}
+\begin{tabularx}{\linewidth}{@{}p{61mm}Y@{}}\toprule
+\textbf{File} & \textbf{Responsibility}\\\midrule
+\texttt{c/file\_organizer.c} & Independent C/Pthreads implementation, both modes, both tasks and menu.\\
+\texttt{java/FileOrganizer.java} & Independent Java implementation with matching behavior.\\
+\texttt{scripts/generate\_samples.py} & Deterministically generate the shared dataset.\\
+\texttt{scripts/test\_project.py} & Check behavior, safety and independent expected results.\\
+\texttt{scripts/benchmark.py} & Run trials, validate outputs and calculate results.\\
+\texttt{scripts/common.py} & Shared helpers for the Python test/report scripts only.\\
+\texttt{build.cmd}, \texttt{run.cmd} & Windows launchers; \texttt{Makefile} supports Linux builds.\\\bottomrule
+\end{tabularx}\end{table}
+
+The complete source files accompany the submission. The report source ZIP also contains complete snapshots in \texttt{code/}; the listings above refer directly to those files. Python supports generation, verification and reporting only; the application itself is implemented separately in C and Java.
+
+\clearpage
+\section{Experimental Methodology}\label{sec:method}
+\subsection{Test environment and input}
+\begin{table}[H]\centering
+\caption{Recorded benchmark environment and dataset}\label{tab:environment}
+\begin{tabularx}{\linewidth}{@{}p{47mm}Y@{}}\toprule
+\textbf{Item} & \textbf{Recorded value}\\\midrule
+Measurement date & 16 December 2026.\\
+Operating system & Windows, build 26300; Python reports \texttt{Windows-10-10.0.26300-SP0}.\\
+Processor & Intel64 Family 6, Model 154, Stepping 3; 12 logical CPUs.\\
+C toolchain & MinGW-w64 GCC 8.1.0, POSIX thread model; \texttt{-O2 -pthread}, static Windows build.\\
+Java runtime & OpenJDK 17.0.17 LTS; source targets Java 8 compatibility.\\
+Test/benchmark harness & Python 3.11.0, standard library.\\
+Files and size & 640 files, each 128 KiB; 80 MiB total.\\
+Known content groups & 160 distinct contents, four copies each; 480 extra duplicate copies.\\
+Extra-copy bytes & 62,914,560 bytes, equivalent to 60 MiB.\\
+Dataset generation & Fixed seed 42; four batches with nested subfolders and mixed extensions.\\\bottomrule
+\end{tabularx}\end{table}
+
+\subsection{Trial design}
+Each language performs the same task on the same input at sequential, two-worker and four-worker configurations. Each combination runs three times: two tasks $\times$ two languages $\times$ three configurations $\times$ three repeats = \textbf{36 measured trials}. The summary uses medians. Scanning and organizing are measured separately, and each organization trial uses a fresh output directory.
+
+An initial sequential scan warms filesystem caches. Runs follow a fixed order. Each Java trial starts a fresh JVM: process startup is excluded from internal program time, but JIT compilation occurring inside the measured operation is included. These results describe short-lived commands, not a warmed steady-state JVM.
+
+\subsection{Timing boundaries and validation}
+Monotonic clocks measure preparation, work and finishing: C uses \texttt{QueryPerformanceCounter} on Windows and \texttt{clock\_gettime} on POSIX; Java uses \texttt{System.nanoTime()}. Total time includes collection, sorting, worker creation, file I/O, joins and duplicate verification. For organization, output-folder preparation is included. Source-root validation and final result printing are outside this interval; the benchmark suppresses plan output using \texttt{--quiet}.
+
+The harness also records process wall time, including process/JVM startup and captured output. Every scan is checked against an independent SHA-256 oracle, and every copied path and file content is validated outside program timing. Temporary-output cleanup is also outside timing. Copies are not forced to durable storage with \texttt{fsync}.
+
+\clearpage
+\section{Execution-Time Results and Calculations}\label{sec:results}
+\input{data/results-tables.tex}
+The sequential row is a genuine direct-loop baseline. Worker counts refer to file-processing workers; the main thread still coordinates collection and finishing. Efficiency is not assigned to the sequential baseline in the tables.
+
+\subsection{Speedup and efficiency}
+For each language and task, using the median program times:
+\[
+S_p=\frac{T_{\mathrm{seq}}}{T_p},\qquad
+E_p=\frac{S_p}{p}\times100\%.
+\]
+For the C four-worker scan:
+\[
+S_4=\frac{162.774}{77.545}=2.099,\qquad
+E_4=\frac{2.099}{4}\times100\%=52.5\%.
+\]
+For the Java four-worker organization task:
+\[
+S_4=\frac{537.452}{411.373}=1.306,\qquad
+E_4=\frac{1.306}{4}\times100\%=32.7\%.
+\]
+Internal program time and process wall time are separate metrics and should not be mixed in one speedup calculation. Raw per-trial program times are reproduced in Appendix~\ref{app:trials}; the supplied CSV also retains all phase and process-wall measurements.
+
+\clearpage
+\section{Performance Graphs}\label{sec:graphs}
+Both figures use the same configurations and median internal times as the tables. The first x-axis position denotes sequential execution, not a one-worker thread run.
+\input{data/charts.tex}
+\note{Reading the plots}{Lower execution time is better; higher speedup is better. Four workers gave the best median within every measured task/language combination. Efficiency still declined with additional workers because useful work did not scale in direct proportion to worker count.}
+
+\clearpage
+\section{Amdahl's Law and Performance Comparison}\label{sec:analysis}
+\subsection{Estimated serial fraction}
+The work phase contains hashing or copying that can be divided among workers. Preparation and finishing stay serial. An estimate from sequential phase medians is
+\[
+s\approx\frac{T_{\mathrm{prepare}}+T_{\mathrm{finish}}}{T_{\mathrm{total}}},\qquad
+S_{\mathrm{ideal}}(p)=\frac{1}{s+(1-s)/p},\qquad
+S_{\infty}=\frac{1}{s}.
+\]
+\input{data/amdahl-table.tex}
+For the C scan, $s=(16.717+35.336)/162.774=0.3198$. Thus
+\[
+S_{\mathrm{ideal}}(4)=\frac{1}{0.3198+0.6802/4}=2.041,
+\qquad S_{\infty}\approx3.127.
+\]
+The measured value, 2.099, is slightly higher than this estimate. Amdahl's formula is an ideal model with fixed work costs; the estimate here combines independently measured phase medians. Cache effects, run variation and phase costs can change across configurations. The table is therefore an explanatory estimate, not an empirical upper bound fitted to the observed runs.
+
+\subsection{C and Java comparison}
+For duplicate scanning, the best C median was 77.545 ms, compared with Java's 187.029 ms. C was about 2.41 times faster for those best configurations. For organization, Java's best median was 411.373 ms, compared with C's 544.164 ms; Java was about 1.32 times faster. This reversal shows why conclusions must distinguish tasks and measured conditions rather than declare one language universally faster.
+
+The Java sequential organization preparation median was 299.639 ms, compared with C's 41.393 ms. That phase resolves paths and creates output directories using different filesystem APIs. The Java copying phase was shorter in this experiment, so the total was still lower. These observations identify measured phase differences; they do not isolate one causal explanation.
+
+\subsection{Limits of the experiment}
+Only three trials were recorded per configuration, with fixed run order and cached input. Background activity, filesystem caching, JIT compilation and allocation/garbage collection can affect short runs. Copy trials also vary: C's sequential organization time ranged from 590.815 to 871.455 ms. There was no cache flush, randomized ordering, confidence interval or durable-write test. Shared storage and serial preparation explain why additional workers need not give proportional improvement. The conclusions apply to this machine and dataset.
+
+\clearpage
+\section{Correctness, Limitations and Conclusions}\label{sec:correctness}
+\subsection{Correctness evidence}
+The integration suite passed \textbf{60 checks}. It tested both languages in sequential, one-worker, two-worker and four-worker modes on a small fixture dataset, then checked the 640-file sample in sequential, two-worker and four-worker modes. Tests covered empty files, same-size different contents, binary data, nested duplicates, spaces, case-varied extensions, previews, copy results, existing output protection, invalid inputs, overlapping folders, the interactive menu and preserved originals. The symbolic-link check also ran successfully on this machine.
+
+Every one of the 36 measured benchmark trials was validated. Scan results matched SHA-256-based expected keeper paths, duplicate paths, counts and duplicate bytes. Organization results matched expected relative paths and SHA-256 contents. The input snapshot was unchanged after the experiment.
+
+\begin{lstlisting}[numbers=none,caption={Expected summary for the supplied 640-file scan},label={lst:summary}]
+SUMMARY    640    480    62914560    0
+           files extra  duplicate   copied
+                 copies bytes       files
+\end{lstlisting}
+
+\subsection{Practical limits}
+The programs assume an unchanged source folder during a run. The organizer preserves originals, creates destination files exclusively and removes its own incomplete output after a copy failure; copies already completed remain if another file fails. Source and output folders must already exist and be separate, with neither inside the other. Existing output files are not overwritten.
+
+The supplied dataset uses ASCII paths for reliable Windows comparisons because C uses narrow-character filesystem APIs. C path buffers are capped at 4096 bytes, and platform limits also apply. Tab/newline filenames are rejected to keep tab-separated output unambiguous. Symbolic links are not followed; C also skips Windows reparse points. File permissions, timestamps and other metadata are not reproduced by copying. The metadata grouping loop is intentionally $O(n^2)$.
+
+\subsection{Conclusions}
+The project demonstrates real thread creation, dynamic work sharing, a critical section, race prevention, private worker data and waiting with joins in both languages. The sequential branch provides a fair direct-loop baseline using the same processing functions. Both implementations produced correct results on more than 500 files.
+
+Four workers gave the lowest median in all measured combinations. C scanning improved from 162.774 to 77.545 ms; Java scanning improved from 269.122 to 187.029 ms. Organization improved from 684.503 to 544.164 ms in C and from 537.452 to 411.373 ms in Java. Speedup remained below the worker count because serial work, thread overhead and shared resources limit parallel execution. The experiment supports multithreading for these file tasks while showing why its benefit depends on the workload.
+
+\clearpage\appendix
+\section{Build, Run and Submission Files}\label{app:run}
+From the extracted project root on Windows, build both independent programs and open either menu:
+\begin{lstlisting}[numbers=none]
+.\build.cmd
+.\run.cmd c
+.\run.cmd java
+\end{lstlisting}
+The build script detects the installed GCC/Pthreads compiler and JDK. On another machine, install those tools and set \texttt{JAVA\_HOME} if necessary. Linux users can run \texttt{make}, then \texttt{./build/file\_organizer} or \texttt{java -cp build/java FileOrganizer}. Python 3.11 or newer is required only for the supplied support scripts.
+
+For reproducible direct scans:
+\begin{lstlisting}[numbers=none]
+.\run.cmd c scan samples/input --threads 0
+.\run.cmd c scan samples/input --threads 2
+.\run.cmd c scan samples/input --threads 4
+.\run.cmd java scan samples/input --threads 0
+.\run.cmd java scan samples/input --threads 2
+.\run.cmd java scan samples/input --threads 4
+\end{lstlisting}
+For organization, create a separate output folder. Omit \texttt{--apply} for a preview and add it to execute the copy plan. Use a fresh destination for each run.
+\begin{lstlisting}[numbers=none]
+mkdir samples\organized
+.\run.cmd c organize samples/input samples/organized --threads 4
+.\run.cmd c organize samples/input samples/organized --threads 4 --apply
+py -3 scripts/test_project.py
+py -3 scripts/benchmark.py
+\end{lstlisting}
+The dataset is included in the submission archive. To generate another dataset:
+\begin{lstlisting}[numbers=none]
+py -3 scripts/generate_samples.py --output samples/another-input
+\end{lstlisting}
+The default generator refuses to overwrite a nonempty folder.
+
+\textbf{Complete source:} \texttt{c/file\_organizer.c} and \texttt{java/FileOrganizer.java} contain all sequential and multithreaded application code. The source ZIP for this report includes the same files in \texttt{code/}. The submission ZIP additionally contains launchers, generator, tests, benchmark, sample input, raw measurements and documentation.
+
+\textbf{Evidence and provenance:} Requirements come from Dr. Aghabi Abosaif's supplied \emph{Operating Systems -- Chapter 4 Project}, December 2026. Measurements come from \path{results/raw.csv} and \path{results/summary.csv}, generated on 16 December 2026. The cover, AAST crest, typography and colors adapt the supplied report template. The cover lists the team using their short names in alphabetical order.
+
+\clearpage
+\section{Recorded Trial Times}\label{app:trials}
+All entries below are internal program times in milliseconds. Each median corresponds to the main results table. Complete CSV files retain preparation, work, finishing and process-wall measurements as well.
+\input{data/raw-tables.tex}
+Copying shows more trial-to-trial variation than scanning. Reporting all trials makes that variation visible instead of presenting the median as a stable physical constant. Re-running the benchmark produces a new report for the current machine and load.
+\end{document}

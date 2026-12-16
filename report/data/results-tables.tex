@@ -1,0 +1,23 @@
+\begin{table}[H]\centering
+\caption{Duplicate scanning: median of three trials}\label{tab:scan}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+\textbf{Language} & \textbf{Workers} & \textbf{Time (ms)} & \textbf{Speedup} & \textbf{Efficiency} & \textbf{Wall (ms)}\\\midrule
+C & Sequential & 162.774 & 1.000 & -- & 171.367\\
+C & 2 & 108.690 & 1.498 & 74.9\% & 117.818\\
+C & 4 & 77.545 & 2.099 & 52.5\% & 86.901\\
+Java & Sequential & 269.122 & 1.000 & -- & 388.762\\
+Java & 2 & 208.421 & 1.291 & 64.6\% & 326.779\\
+Java & 4 & 187.029 & 1.439 & 36.0\% & 297.326\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering
+\caption{Batch organization: median of three trials}\label{tab:organize}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+\textbf{Language} & \textbf{Workers} & \textbf{Time (ms)} & \textbf{Speedup} & \textbf{Efficiency} & \textbf{Wall (ms)}\\\midrule
+C & Sequential & 684.503 & 1.000 & -- & 712.310\\
+C & 2 & 602.505 & 1.136 & 56.8\% & 696.097\\
+C & 4 & 544.164 & 1.258 & 31.4\% & 613.084\\
+Java & Sequential & 537.452 & 1.000 & -- & 637.817\\
+Java & 2 & 489.577 & 1.098 & 54.9\% & 596.047\\
+Java & 4 & 411.373 & 1.306 & 32.7\% & 512.617\\
+\bottomrule\end{tabular}\end{table}

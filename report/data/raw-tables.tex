@@ -1,0 +1,23 @@
+\begin{table}[H]\centering
+\caption{Duplicate scanning: all recorded internal times (ms)}\label{tab:raw-scan}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+\textbf{Language} & \textbf{Workers} & \textbf{Trial 1} & \textbf{Trial 2} & \textbf{Trial 3} & \textbf{Median}\\\midrule
+C & Sequential & 168.769 & 162.774 & 161.910 & 162.774\\
+C & 2 & 108.690 & 106.235 & 109.550 & 108.690\\
+C & 4 & 77.545 & 77.038 & 79.150 & 77.545\\
+Java & Sequential & 269.122 & 266.006 & 277.359 & 269.122\\
+Java & 2 & 208.421 & 200.553 & 208.455 & 208.421\\
+Java & 4 & 187.029 & 188.490 & 179.111 & 187.029\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[H]\centering
+\caption{Batch organization: all recorded internal times (ms)}\label{tab:raw-organize}
+\begin{tabular}{@{}llrrrr@{}}\toprule
+\textbf{Language} & \textbf{Workers} & \textbf{Trial 1} & \textbf{Trial 2} & \textbf{Trial 3} & \textbf{Median}\\\midrule
+C & Sequential & 871.455 & 684.503 & 590.815 & 684.503\\
+C & 2 & 579.959 & 673.428 & 602.505 & 602.505\\
+C & 4 & 544.164 & 529.366 & 755.727 & 544.164\\
+Java & Sequential & 567.812 & 536.984 & 537.452 & 537.452\\
+Java & 2 & 503.793 & 489.577 & 455.861 & 489.577\\
+Java & 4 & 441.508 & 408.247 & 411.373 & 411.373\\
+\bottomrule\end{tabular}\end{table}

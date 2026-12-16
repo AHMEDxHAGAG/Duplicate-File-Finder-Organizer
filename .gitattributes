@@ -1,0 +1,15 @@
+* text=auto
+*.c text eol=lf
+*.java text eol=lf
+*.py text eol=lf
+*.tex text eol=lf
+*.md text eol=lf
+*.csv text eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+Makefile text eol=lf
+*.pdf binary
+*.png binary
+*.zip binary
+# Sample contents must stay byte-identical on every platform.
+samples/input/** -text -diff

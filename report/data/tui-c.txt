@@ -1,0 +1,6 @@
+Worker 1 processed 163 files.
+Worker 2 processed 149 files.
+Worker 3 processed 160 files.
+Worker 4 processed 168 files.
+SUMMARY    640    480    62914560    0
+TIME    93.691    16.449    40.926    36.317
