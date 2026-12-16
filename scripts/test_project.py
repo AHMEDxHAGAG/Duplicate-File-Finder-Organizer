@@ -1,4 +1,4 @@
-"""Integration tests for correctness and copying safety, across both languages."""
+"""Integration tests for correctness and copying safety, across all languages (C/Java/Go when built)."""
 import tempfile
 from pathlib import Path
 from common import ROOT, commands, run, records, snapshot, expected_records, verify_copy
@@ -92,7 +92,7 @@ def main():
                 for threads in (0, 2, 4):
                     assert records(run(command, "scan", sample, "--threads", threads, "--quiet").stdout) == expected
                     assertions += 1
-            print(f"PASS sample dataset: {count} files; C/Java sequential/2/4 match independent SHA-256 oracle")
+            print(f"PASS sample dataset: {count} files; {'/'.join(programs)} sequential/2/4 match independent SHA-256 oracle")
     print(f"PASS: {assertions} integration checks. Link check: {'tested' if link_tested else 'skipped (OS permission)'}. ")
 
 

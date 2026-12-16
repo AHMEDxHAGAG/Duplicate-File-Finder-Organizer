@@ -1,4 +1,4 @@
-"""Measure both tasks in C/Java at sequential, 2 and 4 threads; write CSV/MD/SVG."""
+"""Measure both tasks in C/Java/Go at sequential, 2 and 4 threads; write CSV/MD/SVG."""
 import argparse
 import csv
 from datetime import datetime, timezone
@@ -16,7 +16,8 @@ from common import (ROOT, commands, run, records, snapshot, expected_records, ve
 
 def graph(path, results, metric, title):
     """A dependency-free SVG line plot with a panel for each task."""
-    colors = {"C": "#1664c0", "Java": "#c94726"}
+    colors = {"C": "#1664c0", "Java": "#c94726", "Go": "#1a9850"}
+    label_dy = {"C": -10, "Java": 18, "Go": -24}
     svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390">',
            '<rect width="960" height="390" fill="white"/>',
            '<g font-family="sans-serif" font-size="13" fill="#172b43">',
@@ -39,9 +40,12 @@ def graph(path, results, metric, title):
             svg.append(f'<polyline points="{" ".join(f"{x},{y}" for x, y in points)}" fill="none" stroke="{color}" stroke-width="2"/>')
             for (x, y), row in zip(points, rows):
                 svg.append(f'<circle cx="{x}" cy="{y}" r="4" fill="{color}"/>')
-                svg.append(f'<text x="{x}" y="{y - (10 if language == "C" else -18)}" text-anchor="middle" fill="{color}">{row[metric]:.2f}</text>')
-    svg.extend(['<text x="360" y="375" fill="#1664c0">C</text>',
-                '<text x="480" y="375" fill="#c94726">Java</text>', '</g></svg>'])
+                svg.append(f'<text x="{x}" y="{y + label_dy.get(language, 18)}" text-anchor="middle" fill="{color}">{row[metric]:.2f}</text>')
+    legend_x = 340
+    for language, color in colors.items():
+        svg.append(f'<text x="{legend_x}" y="375" fill="{color}">{language}</text>')
+        legend_x += 120
+    svg.append('</g></svg>')
     path.write_text("\n".join(svg), encoding="utf-8")
 
 
@@ -102,7 +106,7 @@ def main():
     for task in tasks:
         for command in programs.values():
             measure(command, task, source, 0, before, expected)
-    print("Verified warm-up scans and copies for both languages.", flush=True)
+    print("Verified warm-up scans and copies for all languages.", flush=True)
 
     configurations = [(task, language, threads) for task in tasks for language in programs
                       for threads in (0, 2, 4)]
@@ -142,12 +146,14 @@ def main():
              f"Generated: {datetime.now(timezone.utc).isoformat(timespec='seconds')}", "",
              "## Project and environment", "",
              "Find exact duplicate files, then batch-copy files into extension folders. "
-             "Both implementations use recursive traversal, FNV-1a filtering, byte verification, "
-             "a shared work queue, and deterministic output ordering. Windows C delegates each "
-             "copy to the operating system. POSIX C and Java copy file contents in 64 KiB blocks.", "",
+             "All implementations use recursive traversal, FNV-1a filtering, byte verification, "
+             "a shared work queue (Pthreads mutex / synchronized method / sync.Mutex), and "
+             "deterministic output ordering. Windows C delegates each copy to the operating "
+             "system. POSIX C, Java and Go copy file contents in 64 KiB blocks.", "",
              f"- OS: {platform.platform()}", f"- CPU: {platform.processor() or 'not reported'}",
              f"- Logical CPUs: {os.cpu_count()}", f"- C compiler: {version(compiler)}",
              f"- Java runtime: {version([programs['Java'][0], '-version'])}",
+             f"- Go runtime: {version(['go', 'version'])}",
              f"- Python: {platform.python_version()}",
              f"- Input: {len(before)} files, {sum(p.stat().st_size for p in source.rglob('*') if p.is_file()) / 2**20:.1f} MiB",
              f"- Verified scan summary: `{expected[-1].replace(chr(9), ' | ')}`", "",
@@ -162,7 +168,8 @@ def main():
              "joins, and duplicate verification (or output-directory preparation for copying). Root-path "
              "validation and result printing are excluded. The raw CSV also records process wall time, "
              "which includes process/JVM startup and output capture. Java uses a new JVM for each run, "
-             "so JIT compilation during the operation is included. Both languages perform an untimed "
+             "so JIT compilation during the operation is included; C and Go are native binaries "
+             "with minimal startup. All languages perform an untimed "
              "scan and copy before the shuffled rounds. Disk caching, background load, garbage collection "
              "and short run durations can affect the measurements. Timed copies use normal cached writes.", "",
              "## Measurements", "",
@@ -204,9 +211,13 @@ def main():
             label = "sequential mode" if best["threads"] == 0 else f"{best['threads']} workers"
             lines.append(f"- {language} {task}: fastest measured configuration was {label} "
                          f"({best['total_ms']:.3f} ms, {best['speedup']:.3f}x baseline).")
-        c = min(r["total_ms"] for r in results if r["task"] == task and r["language"] == "C")
-        j = min(r["total_ms"] for r in results if r["task"] == task and r["language"] == "Java")
-        lines.append(f"- {task.capitalize()} comparison: best C time {c:.3f} ms; best Java time {j:.3f} ms.")
+        bests = {language: min(r["total_ms"] for r in results
+                               if r["task"] == task and r["language"] == language)
+                 for language in programs}
+        overall = min(bests, key=bests.get)
+        detail = "; ".join(f"best {language} time {value:.3f} ms" for language, value in bests.items())
+        lines.append(f"- {task.capitalize()} comparison: {detail}; fastest overall is {overall} "
+                     f"({bests[overall]:.3f} ms).")
     lines += ["", "More workers need not be faster: preparation and duplicate verification remain "
               "serial, while copying shares one storage device. These measurements describe this "
               "machine and dataset; they do not establish that one language is universally faster. "

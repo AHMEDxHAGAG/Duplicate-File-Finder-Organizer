@@ -14,7 +14,11 @@ def commands():
     java = java_path.read_text().strip() if os.name == "nt" and java_path.exists() else shutil.which("java")
     if not c.exists() or not java or not (ROOT / "build/java/FileOrganizer.class").exists():
         raise SystemExit("Build first: .\\build.ps1 on Windows, or make on Linux.")
-    return {"C": [str(c)], "Java": [java, "-cp", str(ROOT / "build/java"), "FileOrganizer"]}
+    programs = {"C": [str(c)], "Java": [java, "-cp", str(ROOT / "build/java"), "FileOrganizer"]}
+    go = ROOT / "build" / ("file_organizer_go.exe" if os.name == "nt" else "file_organizer_go")
+    if go.exists():
+        programs["Go"] = [str(go)]
+    return programs
 
 
 def run(command, *args, check=True, input_text=None):

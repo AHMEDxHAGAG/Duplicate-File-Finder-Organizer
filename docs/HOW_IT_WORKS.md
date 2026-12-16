@@ -4,11 +4,11 @@
 
 Imagine 640 files waiting on a desk. In sequential mode, one person handles every file. In parallel mode, two or four people share the work. They briefly lock the job list to take the next file, then release it while working.
 
-The C and Java programs do the same work independently. C uses POSIX Pthreads; Java uses ordinary `Thread` objects. Neither program calls the other.
+The C, Java, and Go programs do the same work independently. C uses POSIX Pthreads; Java uses ordinary `Thread` objects; Go uses goroutines guarded by a `sync.Mutex` queue and joined with a `sync.WaitGroup`. No program calls another.
 
 ## 1. Collect the files
 
-The main thread walks the source folder, records regular files and their sizes, and sorts their relative paths. Sorting gives both implementations the same result order and the same keeper file for each duplicate group.
+The main thread walks the source folder, records regular files and their sizes, and sorts their relative paths. Sorting gives every implementation the same result order and the same keeper file for each duplicate group.
 
 This preparation happens once, before workers start. The file list is then fixed for the duration of the task.
 
@@ -36,7 +36,7 @@ process the claimed file
 increase this worker's own completed count
 ```
 
-The worker loop is `worker_main()` in C and `Worker.run()` in Java. This is dynamic work sharing: faster workers can take more jobs instead of waiting for a fixed chunk to finish.
+The worker loop is `worker_main()` in C, `Worker.run()` in Java, and the goroutine closure in Go's `file_organizer.go`. This is dynamic work sharing: faster workers can take more jobs instead of waiting for a fixed chunk to finish.
 
 ## 3. Why the lock matters
 
@@ -56,6 +56,18 @@ The Java equivalent is:
 synchronized int take() { return next++; }
 ```
 
+The Go equivalent is:
+
+```go
+func (q *workQueue) take() int {
+	q.mu.Lock()
+	index := q.nextFile
+	q.nextFile++
+	q.mu.Unlock()
+	return index
+}
+```
+
 Only one thread at a time can execute either critical section. The lock protects the entire read-and-increment operation.
 
 The lock is released **before hashing or copying**. Holding it throughout file processing would make workers wait for one another and largely serialize the work.
@@ -73,7 +85,7 @@ for each byte:
     hash = hash * fixed prime, keeping the low 64 bits
 ```
 
-C uses unsigned `uint64_t`. Java's `long` multiplication wraps to the same 64 bits, and `byte & 255` treats each byte as unsigned. Thus both compute the same fingerprint.
+C uses unsigned `uint64_t` and Go uses unsigned `uint64`; Java's `long` multiplication wraps to the same 64 bits, and `byte & 255` treats each byte as unsigned. Thus all three compute the same fingerprint.
 
 The hash is a filter, not proof of equality. After the workers finish, the main thread checks earlier files with the same size and fingerprint and compares their bytes. Only equal contents are reported as duplicates. An empty file can be a duplicate of another empty file. Same-size files with different bytes remain distinct.
 
@@ -100,7 +112,7 @@ Destination:  md/batch_02/set_03/file_0011.md
 
 The main thread creates the necessary output subfolders. Workers then use the same queue to copy different files. Output files are created exclusively, so existing files cannot be overwritten. Keeping the original relative paths prevents same-name files in different subfolders from colliding. Files without a suitable extension go into `other`.
 
-On Windows, the C worker copies each file to a temporary path using `CopyFileExA`, checks its size, and renames it into place without replacing an existing destination. This also protects dangling links. The Windows API can preserve file attributes, timestamps, and alternate streams. The POSIX C and Java implementations copy file contents using 64 KiB blocks.
+On Windows, the C worker copies each file to a temporary path using `CopyFileExA`, checks its size, and renames it into place without replacing an existing destination. This also protects dangling links. The Windows API can preserve file attributes, timestamps, and alternate streams. The POSIX C, Java, and Go implementations copy file contents using 64 KiB blocks.
 
 The source and output folders must be separate. Every source file, including duplicate copies, is preserved and copied. Organization is a separate operation from duplicate detection; this keeps both tasks easy to understand and measure.
 
@@ -120,7 +132,13 @@ or:
 worker.join();
 ```
 
-Only after every join does the main thread inspect results, verify duplicates, and display completed counts. Joining also establishes the required visibility of worker writes, including Java's happens-before relationship between a completed thread and its successful join.
+or, in Go:
+
+```go
+wg.Wait()
+```
+
+Only after every join does the main thread inspect results, verify duplicates, and display completed counts. Joining also establishes the required visibility of worker writes, including Java's happens-before relationship between a completed thread and its successful join, and Go's guarantee that `Wait` returns after the grouped goroutines finish.
 
 There is no busy-wait loop. Only the short job-claim critical section can block workers on one another. File I/O happens outside it.
 
@@ -128,15 +146,15 @@ There is no busy-wait loop. Only the short job-claim critical section can block 
 
 | Concept | Where to see it |
 |---|---|
-| Sequential baseline | `threads == 0` / `threadCount == 0` branch |
-| Thread creation | `pthread_create()` / `Worker.start()` |
+| Sequential baseline | `threads == 0` / `threadCount == 0` branch (all three languages) |
+| Thread creation | `pthread_create()` / `Worker.start()` / `go func` (goroutine) |
 | Concurrent tasks | Hashing or copying separate files |
 | Shared data | Fixed file list and next-job index |
-| Race condition prevention | Queue mutex / synchronized `take()` |
+| Race condition prevention | Queue mutex / synchronized `take()` / `sync.Mutex` in `take()` |
 | Critical section | Claiming and advancing the next-job index |
 | Per-thread data | Read buffer and completed counter |
 | Work distribution | Workers repeatedly claim available jobs |
-| Waiting for completion | `pthread_join()` / `join()` |
+| Waiting for completion | `pthread_join()` / `join()` / `sync.WaitGroup.Wait()` |
 | Serial portion | Folder collection, preparation and duplicate verification |
 | Performance limits | Speedup, efficiency and Amdahl's Law |
 
@@ -144,7 +162,7 @@ Thread execution order and individual job counts can change between runs. The to
 
 ## 8. Timing and calculations
 
-Both programs use monotonic clocks: `clock_gettime(CLOCK_MONOTONIC)` on POSIX / `QueryPerformanceCounter` on Windows, and Java `System.nanoTime()`.
+All programs use monotonic clocks: `clock_gettime(CLOCK_MONOTONIC)` on POSIX / `QueryPerformanceCounter` on Windows, Java `System.nanoTime()`, and Go's `time.Now()` (which carries a monotonic reading).
 
 They measure:
 
@@ -184,7 +202,7 @@ The benchmark estimates `s` from the sequential preparation and finishing phases
 
 ## 10. How correctness is checked
 
-The tests build a small dataset with known duplicates, empty files, same-size different contents, binary bytes, spaces and nested folders. They check both languages in sequential, 1-worker, 2-worker and 4-worker modes. They also test previews, copying, existing output protection, bad inputs, source/output overlap, the interactive menu and unchanged originals.
+The tests build a small dataset with known duplicates, empty files, same-size different contents, binary bytes, spaces and nested folders. They check every built language (C, Java, and Go) in sequential, 1-worker, 2-worker and 4-worker modes. They also test previews, copying, existing output protection, bad inputs, source/output overlap, the interactive menu and unchanged originals.
 
 For the 640-file dataset, an independent Python **SHA-256 oracle** determines expected duplicate paths and counts. Every measured scan must match it. Every measured copy must have exactly the expected paths and SHA-256 contents. Validation and temporary-output cleanup are outside the measured program time.
 
