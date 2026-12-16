@@ -1,0 +1,8 @@
+[package]
+name = "file_organizer_rust"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "file_organizer_rust"
+path = "src/main.rs"
