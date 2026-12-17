@@ -110,7 +110,7 @@ Mostafa\\\bottomrule
 \section*{Abstract}\addcontentsline{toc}{section}{Abstract}
 This project implements a terminal-based duplicate file finder and batch organizer independently in C and Java. Each implementation has a true sequential mode and a multithreaded mode using POSIX Pthreads or Java threads. Workers share a small lock-protected job queue and process different files outside the lock. Potential duplicates are filtered by file size and a 64-bit FNV-1a fingerprint, then verified byte for byte. Organization previews a plan and copies files into extension folders without changing the originals.
 
-The experiment used the same 640-file, 80 MiB dataset, containing 160 distinct contents and 480 extra duplicate copies. Both tasks were measured at sequential, two-worker and four-worker configurations, with three trials each. Every measured result passed independent SHA-256 validation. At four workers, scan speedup was 2.099 times in C and 1.439 times in Java; organization speedup was 1.258 times and 1.306 times respectively. The report explains synchronization, measurements, efficiency, correctness and Amdahl's Law, including the limits imposed by serial work and shared storage.
+The experiment used the same 640-file, 80 MiB dataset, containing 160 distinct contents and 480 extra duplicate copies. Both tasks were measured at sequential, two-worker and four-worker configurations, with three shuffled trials each. Every measured result passed independent SHA-256 validation. The best C and Java scan medians were 86.993 and 193.981 ms. Their best organization medians were 371.392 and 478.775 ms. A separate run on CachyOS and Windows used the portable terminal benchmark. Appendix~\ref{app:devices} gives the device results and original screenshots.
 
 \textbf{Keywords}\enspace multithreading, POSIX Pthreads, Java threads, mutex, duplicate files, speedup.
 \clearpage
@@ -154,7 +154,7 @@ Both implementations follow the same steps:
 \begin{enumerate}
 \item Resolve the source folder, recursively collect regular files and sort relative paths.
 \item Select a sequential loop or start the requested number of workers.
-\item Hash or copy one claimed file at a time using a 64 KiB buffer.
+\item Hash or copy one claimed file at a time. Hashing uses 64 KiB blocks.
 \item Join all workers, check results and perform any serial duplicate verification.
 \item Print results, each worker's completed count and measured phase times.
 \end{enumerate}
@@ -254,7 +254,7 @@ Dataset generation & Fixed seed 42; four batches with nested subfolders and mixe
 \subsection{Trial design}
 Each language performs the same task on the same input at sequential, two-worker and four-worker configurations. Each combination runs three times: two tasks $\times$ two languages $\times$ three configurations $\times$ three repeats = \textbf{36 measured trials}. The summary uses medians. Scanning and organizing are measured separately, and each organization trial uses a fresh output directory.
 
-An initial sequential scan warms filesystem caches. Runs follow a fixed order. Each Java trial starts a fresh JVM: process startup is excluded from internal program time, but JIT compilation occurring inside the measured operation is included. These results describe short-lived commands, not a warmed steady-state JVM.
+Both languages run an untimed scan and copy before the measured trials. Each round shuffles all twelve configurations using seed 8904. Each Java trial starts a fresh JVM. Internal program time includes JIT compilation that occurs during the operation. The separate process wall time includes JVM startup.
 
 \subsection{Timing boundaries and validation}
 Monotonic clocks measure preparation, work and finishing: C uses \texttt{QueryPerformanceCounter} on Windows and \texttt{clock\_gettime} on POSIX; Java uses \texttt{System.nanoTime()}. Total time includes collection, sorting, worker creation, file I/O, joins and duplicate verification. For organization, output-folder preparation is included. Source-root validation and final result printing are outside this interval; the benchmark suppresses plan output using \texttt{--quiet}.
@@ -274,13 +274,13 @@ E_p=\frac{S_p}{p}\times100\%.
 \]
 For the C four-worker scan:
 \[
-S_4=\frac{162.774}{77.545}=2.099,\qquad
-E_4=\frac{2.099}{4}\times100\%=52.5\%.
+S_4=\frac{182.408}{86.993}=2.097,\qquad
+E_4=\frac{2.097}{4}\times100\%=52.4\%.
 \]
 For the Java four-worker organization task:
 \[
-S_4=\frac{537.452}{411.373}=1.306,\qquad
-E_4=\frac{1.306}{4}\times100\%=32.7\%.
+S_4=\frac{722.667}{478.775}=1.509,\qquad
+E_4=\frac{1.509}{4}\times100\%=37.7\%.
 \]
 Internal program time and process wall time are separate metrics and should not be mixed in one speedup calculation. Raw per-trial program times are reproduced in Appendix~\ref{app:trials}; the supplied CSV also retains all phase and process-wall measurements.
 
@@ -288,7 +288,7 @@ Internal program time and process wall time are separate metrics and should not 
 \section{Performance Graphs}\label{sec:graphs}
 Both figures use the same configurations and median internal times as the tables. The first x-axis position denotes sequential execution, not a one-worker thread run.
 \input{data/charts.tex}
-\note{Reading the plots}{Lower execution time is better; higher speedup is better. Four workers gave the best median within every measured task/language combination. Efficiency still declined with additional workers because useful work did not scale in direct proportion to worker count.}
+\note{Reading the plots}{Lower execution time is better. Higher speedup is better. Four workers gave the lowest scan median in both languages. Two workers gave the lowest organization median in C, and four workers gave the lowest organization median in Java.}
 
 \clearpage
 \section{Amdahl's Law and Performance Comparison}\label{sec:analysis}
@@ -300,25 +300,25 @@ S_{\mathrm{ideal}}(p)=\frac{1}{s+(1-s)/p},\qquad
 S_{\infty}=\frac{1}{s}.
 \]
 \input{data/amdahl-table.tex}
-For the C scan, $s=(16.717+35.336)/162.774=0.3198$. Thus
+For the C scan, $s=(15.188+46.579)/182.408=0.3386$. Thus
 \[
-S_{\mathrm{ideal}}(4)=\frac{1}{0.3198+0.6802/4}=2.041,
-\qquad S_{\infty}\approx3.127.
+S_{\mathrm{ideal}}(4)=\frac{1}{0.3386+0.6614/4}\approx1.984,
+\qquad S_{\infty}\approx2.953.
 \]
-The measured value, 2.099, is slightly higher than this estimate. Amdahl's formula is an ideal model with fixed work costs; the estimate here combines independently measured phase medians. Cache effects, run variation and phase costs can change across configurations. The table is therefore an explanatory estimate, not an empirical upper bound fitted to the observed runs.
+The measured value, 2.097, is higher than this estimate. Amdahl's formula assumes fixed phase costs. Here, the estimate combines independently measured phase medians, and cache effects and phase costs vary across configurations.
 
 \subsection{C and Java comparison}
-For duplicate scanning, the best C median was 77.545 ms, compared with Java's 187.029 ms. C was about 2.41 times faster for those best configurations. For organization, Java's best median was 411.373 ms, compared with C's 544.164 ms; Java was about 1.32 times faster. This reversal shows why conclusions must distinguish tasks and measured conditions rather than declare one language universally faster.
+The best C scan took 86.993 ms with four workers, compared with 193.981 ms for Java with four workers. The best C organization run took 371.392 ms with two workers, compared with 478.775 ms for Java with four workers. These are medians from the same Windows device and dataset.
 
-The Java sequential organization preparation median was 299.639 ms, compared with C's 41.393 ms. That phase resolves paths and creates output directories using different filesystem APIs. The Java copying phase was shorter in this experiment, so the total was still lower. These observations identify measured phase differences; they do not isolate one causal explanation.
+At those organization settings, the C preparation median was 40.434 ms and Java's was 325.787 ms. Java's copy phase took 135.633 ms compared with C's 327.035 ms. C's preparation advantage gave it the lower total. The data cannot isolate the contribution of antivirus scanning or any other system component.
 
 \subsection{Limits of the experiment}
-Only three trials were recorded per configuration, with fixed run order and cached input. Background activity, filesystem caching, JIT compilation and allocation/garbage collection can affect short runs. Copy trials also vary: C's sequential organization time ranged from 590.815 to 871.455 ms. There was no cache flush, randomized ordering, confidence interval or durable-write test. Shared storage and serial preparation explain why additional workers need not give proportional improvement. The conclusions apply to this machine and dataset.
+Three trials per configuration give a descriptive comparison. Background activity, caching and JVM behavior can affect short runs. The report uses shuffled trials, whereas the screenshot launcher runs C first and then Java. Cross-device comparisons should use the same launcher, order, dataset and repeat count. The measured copies use normal cached writes.
 
 \clearpage
 \section{Correctness, Limitations and Conclusions}\label{sec:correctness}
 \subsection{Correctness evidence}
-The integration suite passed \textbf{60 checks}. It tested both languages in sequential, one-worker, two-worker and four-worker modes on a small fixture dataset, then checked the 640-file sample in sequential, two-worker and four-worker modes. Tests covered empty files, same-size different contents, binary data, nested duplicates, spaces, case-varied extensions, previews, copy results, existing output protection, invalid inputs, overlapping folders, the interactive menu and preserved originals. The symbolic-link check also ran successfully on this machine.
+The integration suite passed \textbf{62 checks}. It tested both languages in sequential, one-worker, two-worker and four-worker modes on a small fixture dataset, then checked the 640-file sample in sequential, two-worker and four-worker modes. Tests covered empty files, binary data, nested duplicates, previews, copy results, invalid inputs, overlapping folders, the interactive menu, preserved originals and protection of existing files and dangling links.
 
 Every one of the 36 measured benchmark trials was validated. Scan results matched SHA-256-based expected keeper paths, duplicate paths, counts and duplicate bytes. Organization results matched expected relative paths and SHA-256 contents. The input snapshot was unchanged after the experiment.
 
@@ -331,15 +331,17 @@ SUMMARY    640    480    62914560    0
 \subsection{Practical limits}
 The programs assume an unchanged source folder during a run. The organizer preserves originals, creates destination files exclusively and removes its own incomplete output after a copy failure; copies already completed remain if another file fails. Source and output folders must already exist and be separate, with neither inside the other. Existing output files are not overwritten.
 
-The supplied dataset uses ASCII paths for reliable Windows comparisons because C uses narrow-character filesystem APIs. C path buffers are capped at 4096 bytes, and platform limits also apply. Tab/newline filenames are rejected to keep tab-separated output unambiguous. Symbolic links are not followed; C also skips Windows reparse points. File permissions, timestamps and other metadata are not reproduced by copying. The metadata grouping loop is intentionally $O(n^2)$.
+The supplied dataset uses ASCII paths because C uses narrow-character filesystem APIs on Windows. Platform path limits apply. The Windows C implementation copies to a temporary file with \texttt{CopyFileExA}, checks its size, and renames it into place without replacing another file. The Windows API can preserve file metadata. POSIX C and Java copy file contents. The duplicate grouping loop is $O(n^2)$.
 
 \subsection{Conclusions}
 The project demonstrates real thread creation, dynamic work sharing, a critical section, race prevention, private worker data and waiting with joins in both languages. The sequential branch provides a fair direct-loop baseline using the same processing functions. Both implementations produced correct results on more than 500 files.
 
-Four workers gave the lowest median in all measured combinations. C scanning improved from 162.774 to 77.545 ms; Java scanning improved from 269.122 to 187.029 ms. Organization improved from 684.503 to 544.164 ms in C and from 537.452 to 411.373 ms in Java. Speedup remained below the worker count because serial work, thread overhead and shared resources limit parallel execution. The experiment supports multithreading for these file tasks while showing why its benefit depends on the workload.
+C scanning improved from 182.408 to 86.993 ms, and Java scanning improved from 311.773 to 193.981 ms. Organization improved from 458.037 to 371.392 ms in C and from 722.667 to 478.775 ms in Java. Two workers were best for C organization on this device. Thread overhead, serial work and shared storage limit gains from extra workers.
 
 \clearpage\appendix
 \section{Build, Run and Submission Files}\label{app:run}
+\textbf{Cross-device benchmark.} Open \path{run-benchmark.cmd} from the extracted Windows x64 ZIP. On CachyOS, extract \path{CachyOS-Benchmark.zip} and run \texttt{sh run-benchmark.sh}. The Linux launcher needs Make, a C compiler, a JDK, and Python 3.11 or newer. The launcher runs C and then Java and prints a terminal table. Use three trials per row for device comparisons. Appendix~\ref{app:devices} shows the captured runs.
+
 From the extracted project root on Windows, build both independent programs and open either menu:
 \begin{lstlisting}[numbers=none]
 .\build.cmd
@@ -373,11 +375,55 @@ The default generator refuses to overwrite a nonempty folder.
 
 \textbf{Complete source:} \texttt{c/file\_organizer.c} and \texttt{java/FileOrganizer.java} contain all sequential and multithreaded application code. The source ZIP for this report includes the same files in \texttt{code/}. The submission ZIP additionally contains launchers, generator, tests, benchmark, sample input, raw measurements and documentation.
 
-\textbf{Evidence and provenance:} Requirements come from Dr. Aghabi Abosaif's supplied \emph{Operating Systems -- Chapter 4 Project}, December 2026. Measurements come from \path{results/raw.csv} and \path{results/summary.csv}, generated on 16 December 2026. The cover, AAST crest, typography and colors adapt the supplied report template. The cover lists the team using their short names in alphabetical order.
+\textbf{Evidence and provenance.} Requirements come from Dr. Aghabi Abosaif's supplied \emph{Operating Systems -- Chapter 4 Project}, December 2026. The shuffled Windows run is stored in \path{results/interleaved-windows/}. The cover and typography adapt the supplied report template. The cover lists the team alphabetically by first name.
 
 \clearpage
 \section{Recorded Trial Times}\label{app:trials}
 All entries below are internal program times in milliseconds. Each median corresponds to the main results table. Complete CSV files retain preparation, work, finishing and process-wall measurements as well.
 \input{data/raw-tables.tex}
 Copying shows more trial-to-trial variation than scanning. Reporting all trials makes that variation visible instead of presenting the median as a stable physical constant. Re-running the benchmark produces a new report for the current machine and load.
+\clearpage
+\section{Cross-device Results: CachyOS and Windows}\label{app:devices}
+These runs used the screenshot launcher, which runs C first and then Java. Each device used the same 640-file, 80 MiB dataset and three trials per task, language and worker count. Both terminals reported that all 36 trials passed verification. Table~\ref{tab:device-results} transcribes the median internal times from Figure~\ref{fig:device-screenshots}.
+
+\begin{table}[H]\centering
+\caption{Cross-device median internal execution time (ms). Lower is faster.}\label{tab:device-results}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{CachyOS (Linux x86\_64)}} & \multicolumn{2}{c}{\textbf{Windows AMD64}}\\
+\cmidrule(lr){3-4}\cmidrule(l){5-6}
+\textbf{Task} & \textbf{Workers} & \textbf{C} & \textbf{Java} & \textbf{C} & \textbf{Java}\\
+\midrule
+Scan & Sequential & 96.595 & 173.460 & 184.927 & 293.797\\
+Scan & 2 & 58.465 & 140.355 & 120.837 & 234.277\\
+Scan & 4 & 40.058 & 127.910 & 86.432 & 180.506\\
+\addlinespace
+Organize & Sequential & 26.997 & 78.263 & 519.452 & 921.225\\
+Organize & 2 & 19.267 & 62.983 & 304.541 & 617.707\\
+Organize & 4 & 13.657 & 57.695 & 384.580 & 550.449\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+C was faster than Java in every row on both devices. Four workers gave the lowest scan median for both languages. For C organization, CachyOS was fastest with four workers (13.657 ms), while Windows was fastest with two (304.541 ms). Java organization was fastest with four workers on both devices.
+
+At the same four-worker setting, Windows took 2.16 times as long as CachyOS for the C scan and 1.41 times as long for the Java scan. The differences were larger for organization. Windows took 28.16 times as long for C and 9.54 times as long for Java. These ratios compare the two recorded devices at matching settings.
+
+The organizer timings include directory preparation and cached copies. The runner verifies the output after the timed operation, and the copies are timed without a forced flush to storage. The Windows and Linux C versions also use different copying code. Hardware, filesystem, and phase timings are absent from the screenshots, so the observed gap cannot be assigned to CachyOS, storage, or any single system component.
+
+\clearpage
+\subsection{Terminal evidence}
+\begin{figure}[H]\centering
+\begin{minipage}[t]{0.48\linewidth}
+\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{benchmark-cachyos.png}\\[4pt]
+\textbf{CachyOS (Linux x86\_64)}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}
+\vspace{0pt}\centering
+\includegraphics[width=\linewidth]{benchmark-windows.png}\\[4pt]
+\textbf{Windows AMD64}
+\end{minipage}
+\caption{Supplied terminal screenshots for the cross-device benchmark. Each run verified 36 measured trials on the same 640 files.}\label{fig:device-screenshots}
+\end{figure}
 \end{document}

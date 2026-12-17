@@ -16,7 +16,7 @@ def write_zip(path, files, base):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--pdf', type=Path, default=ROOT / 'output/pdf/Duplicate-File-Finder-Report-Revised.pdf')
+    parser.add_argument('--pdf', type=Path, default=ROOT / 'output/pdf/Duplicate-File-Finder-Cross-Device-Report.pdf')
     args = parser.parse_args()
     output = ROOT / "output"
     pdf = args.pdf.resolve()

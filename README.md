@@ -130,7 +130,7 @@ The benchmark runs **both tasks** in every built language (C, Java, Go, Rust, an
 - [How the code and threads work](docs/HOW_IT_WORKS.md)
 - [Short project proposal](docs/PROPOSAL.md)
 
-The formatted submission report follows the supplied AAST template and includes the six team members, methodology, recorded results, calculations, graphs and conclusions: [Revised PDF report](output/pdf/Duplicate-File-Finder-Report-Revised.pdf). The editable source is in [report/](report/README.md). All 640 sample files are included in the repository. To generate the report-source ZIP and complete submission ZIP in `output/`, run `py -3 scripts/package_submission.py`.
+The formatted submission report follows the supplied AAST template and includes the six team members, methodology, recorded results, calculations, graphs and conclusions: [Updated PDF with CachyOS and Windows results](output/pdf/Duplicate-File-Finder-Cross-Device-Report.pdf). The editable source is in [report/](report/README.md). All 640 sample files are included in the repository. To generate the report-source ZIP and complete submission ZIP in `output/`, run `py -3 scripts/package_submission.py`.
 
 Output lines are tab-separated. `DUPLICATE` contains keeper path, duplicate path and byte size. `SUMMARY` contains file count, extra duplicate count, duplicate bytes and copied file count. `TIME` contains total, preparation, worker processing and finishing times in milliseconds. `--quiet` hides worker descriptions and copy plans while retaining results and timings.
 

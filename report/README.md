@@ -8,6 +8,6 @@ Compile `main.tex` using pdfLaTeX three times, or `latexmk -pdf main.tex`. The `
 
 The complete C and Java implementations are included in `code/`, with sequential and multithreaded modes in each file. The complete project submission ZIP also includes the application launchers, scripts, documentation, measurements and all 640 sample files.
 
-The revised PDF is in `../output/pdf/Duplicate-File-Finder-Report-Revised.pdf`. Measured timings are from 16 December 2026. `data/tests.txt` records the verification run, and the CSVs contain the original 36 benchmark trials and summary results.
+The updated PDF is in `../output/pdf/Duplicate-File-Finder-Cross-Device-Report.pdf`. The raw and summary CSVs document the shuffled Windows run. `data/device-screenshot-medians.csv` and the original screenshots document the separate CachyOS and Windows comparison.
 
 Run `python scripts/prepare_report.py` from the project root to refresh data tables and source snapshots. This uses the existing measurements; it does not rerun benchmarks.
