@@ -17,8 +17,7 @@ def commands():
     programs = {"C": [str(c)], "Java": [java, "-cp", str(ROOT / "build/java"), "FileOrganizer"]}
     suffix = ".exe" if os.name == "nt" else ""
     for language, binary in (("Go", f"file_organizer_go{suffix}"),
-                             ("Rust", f"file_organizer_rust{suffix}"),
-                             ("CGO", f"file_organizer_cgo{suffix}")):
+                             ("Rust", f"file_organizer_rust{suffix}")):
         path = ROOT / "build" / binary
         if path.exists():
             programs[language] = [str(path)]

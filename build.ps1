@@ -24,13 +24,8 @@ if ($goCompiler) {
     try { & $goCompiler.Source build -o '../build/file_organizer_go.exe' . }
     finally { Pop-Location }
     if ($LASTEXITCODE -ne 0) { throw 'Go compilation failed.' }
-    $env:CGO_ENABLED = '1'
-    Push-Location 'cgo'
-    try { & $goCompiler.Source build -o '../build/file_organizer_cgo.exe' . }
-    finally { Pop-Location }
-    if ($LASTEXITCODE -ne 0) { throw 'CGO compilation failed.' }
 } else {
-    Write-Host 'Go toolchain not found; skipping the Go and CGO builds (C and Java still built).'
+    Write-Host 'Go toolchain not found; skipping the Go build (C and Java still built).'
 }
 $cargo = Get-Command cargo -ErrorAction SilentlyContinue
 if ($cargo) {
@@ -44,4 +39,4 @@ if ($cargo) {
 }
 $java = Join-Path (Split-Path $javac) 'java.exe'
 Set-Content -LiteralPath 'build/java-path.txt' -Value $java
-Write-Host 'Built C and Java (and Go/CGO/Rust when their toolchains are available). Run .\run.ps1 c, java, go, rust or cgo'
+Write-Host 'Built C and Java (and Go/Rust when their toolchains are available). Run .\run.ps1 c, java, go or rust'

@@ -1,4 +1,4 @@
-"""Measure both tasks in C/Java/Go/Rust/CGO at sequential, 2 and 4 threads; write CSV/MD/SVG."""
+"""Measure both tasks in C/Java/Go/Rust at sequential, 2 and 4 threads; write CSV/MD/SVG."""
 import argparse
 import csv
 from datetime import datetime, timezone
@@ -16,8 +16,8 @@ from common import (ROOT, commands, run, records, snapshot, expected_records, ve
 
 def graph(path, results, metric, title):
     """A dependency-free SVG line plot with a panel for each task."""
-    colors = {"C": "#1664c0", "Java": "#c94726", "Go": "#1a9850", "Rust": "#762a83", "CGO": "#008080"}
-    label_dy = {"C": -10, "Java": 18, "Go": -24, "Rust": 32, "CGO": -38}
+    colors = {"C": "#1664c0", "Java": "#c94726", "Go": "#1a9850", "Rust": "#762a83"}
+    label_dy = {"C": -10, "Java": 18, "Go": -24, "Rust": 32}
     svg = ['<svg xmlns="http://www.w3.org/2000/svg" width="960" height="390" viewBox="0 0 960 390">',
            '<rect width="960" height="390" fill="white"/>',
            '<g font-family="sans-serif" font-size="13" fill="#172b43">',
@@ -149,14 +149,12 @@ def main():
              "All implementations use recursive traversal, FNV-1a filtering, byte verification, "
              "a shared work queue (Pthreads mutex / synchronized method / sync.Mutex), and "
              "deterministic output ordering. Windows C delegates each copy to the operating "
-             "system. POSIX C, Java, Go and Rust copy file contents in 64 KiB blocks; CGO "
-             "delegates hashing and copying to C helpers called from Go.", "",
+             "system. POSIX C, Java, Go and Rust copy file contents in 64 KiB blocks.", "",
              f"- OS: {platform.platform()}", f"- CPU: {platform.processor() or 'not reported'}",
              f"- Logical CPUs: {os.cpu_count()}", f"- C compiler: {version(compiler)}",
              f"- Java runtime: {version([programs['Java'][0], '-version'])}",
              f"- Go runtime: {version(['go', 'version'])}",
              f"- Rust compiler: {version(['rustc', '--version'])}",
-             f"- CGO helper compiler: {version(compiler)} (Go calling C via cgo)",
              f"- Python: {platform.python_version()}",
              f"- Input: {len(before)} files, {sum(p.stat().st_size for p in source.rglob('*') if p.is_file()) / 2**20:.1f} MiB",
              f"- Verified scan summary: `{expected[-1].replace(chr(9), ' | ')}`", "",
