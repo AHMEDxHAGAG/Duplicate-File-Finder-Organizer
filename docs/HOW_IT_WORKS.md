@@ -4,7 +4,7 @@
 
 Imagine 640 files waiting on a desk. In sequential mode, one person handles every file. In parallel mode, two or four people share the work. They briefly lock the job list to take the next file, then release it while working.
 
-The C, Java, and Go programs do the same work independently. C uses POSIX Pthreads; Java uses ordinary `Thread` objects; Go uses goroutines guarded by a `sync.Mutex` queue and joined with a `sync.WaitGroup`. No program calls another.
+The C, Java, Go, and Rust programs do the same work independently. C uses POSIX Pthreads; Java uses ordinary `Thread` objects; Go uses goroutines guarded by a `sync.Mutex` queue and joined with a `sync.WaitGroup`; Rust uses scoped threads (`std::thread::scope`) with a `Mutex<usize>` queue. The cgo program is a hybrid: it reuses the Go orchestration but delegates hashing and copying to C helpers called through cgo. No program calls another (except cgo calling its own C helpers).
 
 ## 1. Collect the files
 
@@ -85,7 +85,7 @@ for each byte:
     hash = hash * fixed prime, keeping the low 64 bits
 ```
 
-C uses unsigned `uint64_t` and Go uses unsigned `uint64`; Java's `long` multiplication wraps to the same 64 bits, and `byte & 255` treats each byte as unsigned. Thus all three compute the same fingerprint.
+C uses unsigned `uint64_t` and Go uses unsigned `uint64`; Java's `long` multiplication wraps to the same 64 bits, and `byte & 255` treats each byte as unsigned. Thus all of them compute the same fingerprint (Rust uses wrapping `u64` arithmetic, and cgo computes it in its C helper).
 
 The hash is a filter, not proof of equality. After the workers finish, the main thread checks earlier files with the same size and fingerprint and compares their bytes. Only equal contents are reported as duplicates. An empty file can be a duplicate of another empty file. Same-size files with different bytes remain distinct.
 
@@ -112,7 +112,7 @@ Destination:  md/batch_02/set_03/file_0011.md
 
 The main thread creates the necessary output subfolders. Workers then use the same queue to copy different files. Output files are created exclusively, so existing files cannot be overwritten. Keeping the original relative paths prevents same-name files in different subfolders from colliding. Files without a suitable extension go into `other`.
 
-On Windows, the C worker copies each file to a temporary path using `CopyFileExA`, checks its size, and renames it into place without replacing an existing destination. This also protects dangling links. The Windows API can preserve file attributes, timestamps, and alternate streams. The POSIX C, Java, and Go implementations copy file contents using 64 KiB blocks.
+On Windows, the C worker copies each file to a temporary path using `CopyFileExA`, checks its size, and renames it into place without replacing an existing destination. This also protects dangling links. The Windows API can preserve file attributes, timestamps, and alternate streams. The POSIX C, Java, Go, and Rust implementations copy file contents using 64 KiB blocks; so does the cgo version's C helper.
 
 The source and output folders must be separate. Every source file, including duplicate copies, is preserved and copied. Organization is a separate operation from duplicate detection; this keeps both tasks easy to understand and measure.
 
@@ -138,7 +138,7 @@ or, in Go:
 wg.Wait()
 ```
 
-Only after every join does the main thread inspect results, verify duplicates, and display completed counts. Joining also establishes the required visibility of worker writes, including Java's happens-before relationship between a completed thread and its successful join, and Go's guarantee that `Wait` returns after the grouped goroutines finish.
+Only after every join does the main thread inspect results, verify duplicates, and display completed counts. Joining also establishes the required visibility of worker writes, including Java's happens-before relationship between a completed thread and its successful join, Go's guarantee that `Wait` returns after the grouped goroutines finish, and Rust's scoped threads, which are joined automatically when the scope ends.
 
 There is no busy-wait loop. Only the short job-claim critical section can block workers on one another. File I/O happens outside it.
 
@@ -147,14 +147,14 @@ There is no busy-wait loop. Only the short job-claim critical section can block 
 | Concept | Where to see it |
 |---|---|
 | Sequential baseline | `threads == 0` / `threadCount == 0` branch (all three languages) |
-| Thread creation | `pthread_create()` / `Worker.start()` / `go func` (goroutine) |
+| Thread creation | `pthread_create()` / `Worker.start()` / `go func` (goroutine) / `thread::scope` spawn |
 | Concurrent tasks | Hashing or copying separate files |
 | Shared data | Fixed file list and next-job index |
-| Race condition prevention | Queue mutex / synchronized `take()` / `sync.Mutex` in `take()` |
+| Race condition prevention | Queue mutex / synchronized `take()` / `sync.Mutex` in `take()` / `Mutex` queue in Rust |
 | Critical section | Claiming and advancing the next-job index |
 | Per-thread data | Read buffer and completed counter |
 | Work distribution | Workers repeatedly claim available jobs |
-| Waiting for completion | `pthread_join()` / `join()` / `sync.WaitGroup.Wait()` |
+| Waiting for completion | `pthread_join()` / `join()` / `sync.WaitGroup.Wait()` / end of `thread::scope` |
 | Serial portion | Folder collection, preparation and duplicate verification |
 | Performance limits | Speedup, efficiency and Amdahl's Law |
 
@@ -162,7 +162,7 @@ Thread execution order and individual job counts can change between runs. The to
 
 ## 8. Timing and calculations
 
-All programs use monotonic clocks: `clock_gettime(CLOCK_MONOTONIC)` on POSIX / `QueryPerformanceCounter` on Windows, Java `System.nanoTime()`, and Go's `time.Now()` (which carries a monotonic reading).
+All programs use monotonic clocks: `clock_gettime(CLOCK_MONOTONIC)` on POSIX / `QueryPerformanceCounter` on Windows, Java `System.nanoTime()`, Go's `time.Now()` (which carries a monotonic reading), and Rust's `std::time::Instant`.
 
 They measure:
 
@@ -202,7 +202,7 @@ The benchmark estimates `s` from the sequential preparation and finishing phases
 
 ## 10. How correctness is checked
 
-The tests build a small dataset with known duplicates, empty files, same-size different contents, binary bytes, spaces and nested folders. They check every built language (C, Java, and Go) in sequential, 1-worker, 2-worker and 4-worker modes. They also test previews, copying, existing output protection, bad inputs, source/output overlap, the interactive menu and unchanged originals.
+The tests build a small dataset with known duplicates, empty files, same-size different contents, binary bytes, spaces and nested folders. They check every built language (C, Java, Go, Rust, and CGO) in sequential, 1-worker, 2-worker and 4-worker modes. They also test previews, copying, existing output protection, bad inputs, source/output overlap, the interactive menu and unchanged originals.
 
 For the 640-file dataset, an independent Python **SHA-256 oracle** determines expected duplicate paths and counts. Every measured scan must match it. Every measured copy must have exactly the expected paths and SHA-256 contents. Validation and temporary-output cleanup are outside the measured program time.
 

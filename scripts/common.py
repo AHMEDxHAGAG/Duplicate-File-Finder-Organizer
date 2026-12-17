@@ -15,9 +15,13 @@ def commands():
     if not c.exists() or not java or not (ROOT / "build/java/FileOrganizer.class").exists():
         raise SystemExit("Build first: .\\build.ps1 on Windows, or make on Linux.")
     programs = {"C": [str(c)], "Java": [java, "-cp", str(ROOT / "build/java"), "FileOrganizer"]}
-    go = ROOT / "build" / ("file_organizer_go.exe" if os.name == "nt" else "file_organizer_go")
-    if go.exists():
-        programs["Go"] = [str(go)]
+    suffix = ".exe" if os.name == "nt" else ""
+    for language, binary in (("Go", f"file_organizer_go{suffix}"),
+                             ("Rust", f"file_organizer_rust{suffix}"),
+                             ("CGO", f"file_organizer_cgo{suffix}")):
+        path = ROOT / "build" / binary
+        if path.exists():
+            programs[language] = [str(path)]
     return programs
 
 

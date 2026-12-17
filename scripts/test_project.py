@@ -1,4 +1,4 @@
-"""Integration tests for correctness and copying safety, across all languages (C/Java/Go when built)."""
+"""Integration tests for correctness and copying safety, across all languages (C/Java/Go/Rust/CGO when built)."""
 import tempfile
 from pathlib import Path
 from common import ROOT, commands, run, records, snapshot, expected_records, verify_copy
